@@ -1,0 +1,3 @@
+# Repository Audits
+
+- [2026-12-12 - Gemini 4 Deep Audit](./2026-12-12-gemini4-deep-audit.md) (Model: `gemini-4-carbon`)
