@@ -47,6 +47,27 @@
 
 ---
 
+## 1A. Strategic Positioning (April Dunford's *Obviously Awesome* Framework)
+
+Positioning is deliberately defining how ONE MORE is the best at something a specific market cares deeply about. Traditional fitness positioning ("a calisthenics workout tracker") fails because prospects evaluate it against entrenched gym utilities (Strong, Freeletics, Hevy) and abandon it when they miss a workout.
+
+### The 5+1 Core Positioning Components
+
+```
+Alternatives -> Unique Attributes -> Value Themes -> Target Market -> Market Category -> Trends
+```
+
+| Component | Strategic Definition for ONE MORE |
+|---|---|
+| **1. Competitive Alternatives** | What customers would use without ONE MORE:<br>1. Heavy calisthenics apps with 45-minute daily expectations (user quits after 4 days from overwhelm).<br>2. Apple Notes / paper spreadsheets (friction too high, abandoned in 1 week).<br>3. Doing nothing / doom-scrolling excuses. |
+| **2. Unique Attributes** | What ONE MORE has that alternatives cannot match:<br>• **Two-Minute Rule:** Exactly 1 rep preserves the habit and counts as showing up.<br>• **Never Miss Twice:** 1 miss dims the flame; zero shaming copy; earned progress never drops.<br>• **Mirror Manga Story:** An original 12-chapter manga story where Ren's training directly mirrors your training.<br>• **3-Tap Picture Logging:** Visual tiles, zero typing, set logged in $<3$ seconds. |
+| **3. Value Themes** | The tangible outcomes enabled by our unique attributes:<br>1. *Zero-Guilt Consistency:* Permanently breaks the install-and-quit cycle.<br>2. *Visceral Shōnen Dopamine:* Emotional satisfaction of leveling up an anime protagonist through your own physical reps.<br>3. *Effortless Activation:* Eliminates startup friction so showing up is always easier than quitting. |
+| **4. Target Market Profile** | **Persona Sam ("The Restarter")**: Casual trainees and manga/anime fans who want functional physical strength, have quit sterile gym trackers, and crave micro-habit discipline without guilt. |
+| **5. Market Category (Style 2)** | **Big Fish, Small Pond (Subsegment Category Creation):**<br>*"A Shōnen Manga Habit Engine for Bodyweight Restarters."*<br>We do not compete head-to-head with generic gym loggers; we dominate the intersection of anime discipline and daily calisthenics habits. |
+| **+1. Relevant Trends** | 1. Global cultural explosion of shōnen self-improvement anime (*Solo Leveling*, *One Punch Man*).<br>2. The mainstream *Atomic Habits* micro-consistency movement. |
+
+---
+
 ## 2. Personas
 
 ### Sam (29) — "The Restarter"
@@ -471,6 +492,20 @@ The clean separation of domain logic from UI widgets via Riverpod enables an eve
 [ Riverpod WorkoutNotifier -> TrainingStore.logSet() ]
 ```
 The watchOS app functions as a 1-tap rapid wrist logger (`[ +10 Push ]`), passing raw sets directly to the phone's `TrainingStore`.
+
+### 10.7 Flutter Web Engine Optimization & Instant Manga Splash Loader
+To eliminate the perceived wait of Flutter Web's ~2 MB CanvasKit/Wasm engine cold-load:
+- **Instant HTML5/CSS3 Inked Loader:** `web/index.html` renders an ultra-lightweight ($<10\text{ KB}$, $<50\text{ms}$ first paint) pure CSS manga splash screen featuring Ren's inked rooftop silhouette and an animated screentone progress bar (*"Forging the bar..."*). The user receives immediate visual feedback while the WebAssembly canvas compiles.
+- **Wasm & SkWasm Compilation:** Built via `flutter build web --wasm --release`, taking advantage of direct garbage collection and optimized canvas draw calls.
+- **Aggressive Service Worker Precaching:** The service worker permanently caches `canvaskit.wasm` and compiled Dart bytecode, reducing all subsequent launches (warm loads & installed PWA) to **0 bytes transferred** and sub-second boot times.
+
+### 10.8 Zero-Rewrite Native Ad Readiness (Google AdMob)
+To prepare for future App Store and Google Play monetization without altering core application logic:
+- **Abstract Ad Interface:** `lib/adapters/ads/ad_service.dart` defines a clean contract (`showInterstitialOnBeastDefeat()`, `showBanner()`).
+- **Platform Guard:**
+  - On Web (`kIsWeb == true`): Bound to `NullAdService` (zero ads, zero external script overhead on mobile web).
+  - On Native Mobile (`kIsWeb == false`): Bound to `AdMobService` using the official `google_mobile_ads` package when compiled for iOS/Android stores.
+- **Monetization Invariant:** Core habit tracking and 3-tap set logging are never interrupted by ads. Optional rewarded/interstitial ads trigger exclusively upon weekly monster boss defeats or chapter unlock screens.
 
 ---
 
