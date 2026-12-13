@@ -2,10 +2,13 @@
 
 > *A manga-style push-up and pull-up PWA where small, repeated effort becomes a superpower. Source-available, free for noncommercial use, self-hostable.*
 
+[![Status: In Development](https://img.shields.io/badge/Status-In_Development_(Spec_v1.1_Review)-orange.svg)](#)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/Code_License-PolyForm_Noncommercial-blue.svg)](LICENSE)
 [![Assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/Assets_License-CC_BY--NC--SA_4.0-lightgrey.svg)](LICENSE-ASSETS)
 [![PWA Ready](https://img.shields.io/badge/PWA-Offline_First-success.svg)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-blue.svg)](#)
+
+> 🚧 **Work in Progress**: This repository is currently in the active specification review and pre-code phase. Core application scaffolding begins in Milestone 1.
 
 ---
 
