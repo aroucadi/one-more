@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+dist
+coverage
+.firebase
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+service-account*.json

@@ -21,10 +21,11 @@
 3. All storage goes through `TrainingStore`. `src/domain/` is pure TypeScript: no React, DOM, IndexedDB or Firebase.
 4. No Cloud Functions, Cloud Run, Cloud Storage, phone auth or paid APIs.
 5. Offline first: logging, undo and viewing work with no network.
-6. All XP, reps and day indices are integers.
-7. **Progress rule:** time and missed days never lower level, stars, chapters or lifetime totals. The user's own undo or delete can lower totals. A chapter or card already unlocked stays unlocked.
+6. All XP, reps (1 to 200 per set) and day indices are integers.
+7. **Progress rule:** time and missed days never lower level, stars, chapters or lifetime totals. XP, level, stars and lifetime totals are pure projections over active sets (partitioned by civil day index for daily XP caps), so undo or delete recalculates them cleanly. Story chapters and monster cards latch permanently once committed (after the 6-second undo grace window expires or when opened), preventing accidental single-set typos from spoiling all story unlocks.
 8. Visual first: no screen needs a paragraph to be understood.
 9. Use current stable versions of dependencies and pin them in the lockfile.
+10. **Asset separation:** Creative assets (art, panels, audio) under CC BY-NC-SA 4.0 must be loaded as external media (in `public/assets/` or JSON data packs), never inlined as compiled `.ts` or `.tsx` source constants, preserving clean separation from the PolyForm Noncommercial code.
 
 ---
 
@@ -125,7 +126,7 @@ The pull goal can be set to 0 (no bar). The push goal is at least 1. After the f
 2. Tap a picture tile (last used is first and highlighted).
 3. Adjust reps with `+1 +5 +10` or the dial (prefilled with last reps) and tap **GO**.
 
-Feedback: impact panel, rings fill, `+XP`, vibration where supported. **Undo** stays 6 seconds. Any set can be deleted later from the day view. Time is recorded automatically.
+Feedback: impact panel, rings fill, `+XP`, vibration where supported. **Undo** stays 6 seconds. Any set can be deleted later from the day view. Time is recorded automatically. Reps are bounded to 1-200 per set. Chapter and card unlocks latch permanently once the 6-second undo window passes or when the user opens them.
 
 ### 5.4 Stats (D / W / M / Y)
 
@@ -192,7 +193,7 @@ Each tile has an original side-view pose and a top-view hand diagram. Advanced m
 Input is a list of day summaries: `{ date, reps: { exerciseId: count }, goalPush, goalPull }`, plus rest-day history and today's date. Unknown exercise IDs and negative or non-integer counts are ignored. A day is **trained** if any count is above 0.
 
 ### 7.1 Dates
-A day is the device's local calendar date `YYYY-MM-DD` at log time. Index it with `Date.UTC(y, m - 1, d) / 86_400_000`. Dates after today are ignored for chain, weekly monster and unlocks.
+A day is the device's local calendar date `YYYY-MM-DD` at log time. Index it with `Date.UTC(y, m - 1, d) / 86_400_000`. Consecutive local days differ by strictly +1, immune to Daylight Saving Time (23h/25h shifts) and future timezone travel. Dates after today are ignored for chain, weekly monster and unlocks.
 
 ### 7.2 XP and level
 
@@ -203,7 +204,7 @@ dayXP  = min(repXP, 2 x goalXP) + (trained ? 20 : 0)
 level  = floor(sqrt(totalXP / 50)) + 1
 ```
 
-20 standard push-ups on a 20-rep goal gives 60 XP: level 2 on day one, about 7 after a month, about 21 after a year.
+20 standard push-ups on a 20-rep goal gives 60 XP: level 2 on day one, about 7 after a month, about 21 after a year. Total XP is always calculated dynamically from active day summaries; XP is never stored as an immutable field on individual sets. If a set is deleted or undone, the remaining sets for that day are re-summed and capped dynamically.
 
 ### 7.3 Stars
 1 star: trained. 2 stars: both goals met (a goal of 0 counts as met). 3 stars: goals met with 2 or more variants. Goals count reps of any variant.
@@ -231,6 +232,12 @@ State is `(chain, miss)`, evaluated day by day from the first trained day.
 | Today, not yet trained | No change |
 
 Rest days are stored with a start date, so changing them does not rewrite the past.
+
+**Live flame state relative to today:**
+- Trained today: `LIT`, active chain continues.
+- Trained yesterday, today not yet trained: `LIT`, today is still open.
+- Missed yesterday (`miss = 1`): `DIMMED`, 1 rep today saves and reignites the chain.
+- Missed 2 or more consecutive non-rest days: `UNLIT`, chain resets to 0.
 
 ### 7.6 Weekly monster (Monday to Sunday)
 
@@ -349,7 +356,7 @@ meta/capacity                      count, maxSeats
 ```
 
 - The **day** document is the detail; the **year** document is the summary that drives charts and game rules.
-- Never store XP, level, stars or chain: calculate them.
+- Never store XP, level, stars or chain: calculate them dynamically from day and year documents. This ensures undo and deletion never leave corrupted or out-of-order XP state.
 - Sets are keyed by ID, so repeating a set write does not duplicate it. Summary increments are not repeat-safe: import and merge must **rebuild** year documents from day documents.
 - App limits: 1-200 reps per set, 100 sets per day.
 
@@ -480,6 +487,7 @@ Spark plan with **no billing account**: it cannot send a bill. Services pause wh
 ### 12.1 Licence and files
 - Code: PolyForm Noncommercial 1.0.0. Art and story: CC BY-NC-SA 4.0. Name and logo reserved.
 - Call it **source-available**, not "open source". PolyForm also permits charities, schools and government bodies. Contributions need terms if you ever want to license them commercially.
+- Creative assets under CC BY-NC-SA 4.0 live in `public/assets/` or JSON data packs and must not be compiled inline into TypeScript code, preserving clean legal separation from the PolyForm Noncommercial codebase.
 - Files: `README`, `LICENSE`, `LICENSE-ASSETS`, `CREDITS`, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`, `.env.example`, `.gitignore`, `.dockerignore`, CI workflow.
 - The README says "in development" until the commands it lists work.
 - Never commit `.env` files or service account keys.
@@ -552,7 +560,21 @@ server {
 }
 ```
 
-`.dockerignore`: `.git`, `node_modules`, `dist`, `coverage`, `.env*`, `*.pem`, `service-account*.json`, `.firebase`.
+`.dockerignore` (essential to prevent baking `.env` credentials or local caches into image layers):
+
+```
+.git
+.github
+node_modules
+dist
+coverage
+.firebase
+*.log
+.env*
+!.env.example
+*.pem
+service-account*.json
+```
 
 Installing as a PWA needs HTTPS (except on localhost), so put a TLS proxy in front.
 
