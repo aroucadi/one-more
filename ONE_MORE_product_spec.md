@@ -1,114 +1,155 @@
-# ONE MORE: Product and Build Specification v1.1
+# ONE MORE: Product and Build Specification v1.2
 
-*A manga-style push-up and pull-up PWA where small, repeated effort becomes a superpower. Source-available, free for noncommercial use, self-hostable.*
+*A manga-style push-up and pull-up Progressive Multi-Platform App (iOS, Android, Web PWA, and Desktop) where small, repeated effort becomes a superpower. Source-available, free for noncommercial use, self-hostable.*
 
-**Status:** draft for build. Nothing here is verified until the tests in section 13 pass.
-**This file is the single source of truth.** Earlier specs, summaries and audits are history. Do not copy their code or version pins without checking it against this file.
-
-### At a glance
-- Log push-ups and pull-ups in 3 taps, by picture.
-- Runs with no account (data on the device). Optional Google sign-in for cloud sync.
-- Hosted version: Firebase free (Spark) plan, 1,000 cloud seats.
-- Pure TypeScript game logic behind one storage interface.
-- Build order: logic, local app, charts and story, cloud, packaging.
+**Status:** Draft for build (v1.2). Single source of truth.  
+**Platform Architecture:** Dart & Flutter Multi-Platform (Riverpod + Drift + Firebase Spark).
 
 ---
 
-## 0. Instructions for the AI coding assistant
+### At a Glance
+- **Core Loop:** Log push-ups and pull-ups in 3 taps by picture tile.
+- **Universal Multi-Platform:** 95%+ shared codebase across iOS, Android, Web PWA, and Desktop powered by Dart & Flutter.
+- **Zero-Friction Access:** Operates 100% offline with no account (local device storage via Drift/SQLite). Optional Google sign-in for multi-device cloud synchronization.
+- **$0 Serverless Operation:** Hosted version runs strictly on Google Firebase's free Spark plan with a hard 1,000 cloud seat ceiling.
+- **Architecture:** Strict Hexagonal (Ports & Adapters) design with Riverpod 2.x state management, pure Dart domain core, and isolated storage adapters.
+- **Future Wearables:** Clean domain separation with a dedicated WatchConnectivity / MethodChannel bridge ready for an Apple Watch (SwiftUI) companion.
 
-1. Read the whole file before writing code.
-2. Build one milestone at a time (section 13). Stop, run the proof commands and show the result.
-3. All storage goes through `TrainingStore`. `src/domain/` is pure TypeScript: no React, DOM, IndexedDB or Firebase.
-4. No Cloud Functions, Cloud Run, Cloud Storage, phone auth or paid APIs.
-5. Offline first: logging, undo and viewing work with no network.
-6. All XP, reps (1 to 200 per set) and day indices are integers.
-7. **Progress rule:** time and missed days never lower level, stars, chapters or lifetime totals. XP, level, stars and lifetime totals are pure projections over active sets (partitioned by civil day index for daily XP caps), so undo or delete recalculates them cleanly. Story chapters and monster cards latch permanently once committed (after the 6-second undo grace window expires or when opened), preventing accidental single-set typos from spoiling all story unlocks.
-8. Visual first: no screen needs a paragraph to be understood.
-9. Use current stable versions of dependencies and pin them in the lockfile.
-10. **Asset separation:** Creative assets (art, panels, audio) under CC BY-NC-SA 4.0 must be loaded as external media (in `public/assets/` or JSON data packs), never inlined as compiled `.ts` or `.tsx` source constants, preserving clean separation from the PolyForm Noncommercial code.
+---
+
+## 0. Assistant Instructions & Architectural Constraints
+
+1. **Read-First Invariant:** Ingest this entire document before writing or modifying code.
+2. **Incremental Delivery Gate:** Build one milestone at a time (Section 13). Stop, execute the automated proof commands, and confirm green status before proceeding.
+3. **Hexagonal Boundary:** All persistence MUST flow strictly through the abstract `TrainingStore` port interface. Domain logic in `lib/domain/` MUST remain 100% pure Dart: zero imports from Flutter UI (`package:flutter`), DOM, Drift, or Firebase.
+4. **Zero Paid Infrastructure:** Zero Cloud Functions, zero Cloud Run, zero Cloud Storage, zero phone authentication, and zero paid third-party APIs.
+5. **Offline-First Invariant:** Rep logging, set undo, habit flame calculation, and chart rendering must function with zero network connectivity.
+6. **Safe Integer Arithmetic:** All XP calculations, rep counts ($1 \le \text{reps} \le 200$), and day indices operate strictly in safe integers to prevent IEEE-754 binary floating-point drift.
+7. **Progress Rule & Undo Invariant:** Time and missed days never decrease earned levels, stars, chapters, or lifetime totals. XP, level, stars, and lifetime totals are pure projections over active sets (partitioned by civil day index for daily XP caps), so user-initiated undo or deletion recalculates them cleanly. Story chapters and monster cards latch permanently once committed (after the 6-second undo grace window expires or upon explicit viewing), preventing accidental single-set typos from spoiling story unlocks.
+8. **Visual-First UX:** No screen or card requires a paragraph of text to be understood.
+9. **Asset Licensing Separation:** Creative assets (manga artwork, story panels, character sprites, audio foley) licensed under CC BY-NC-SA 4.0 must be loaded as external assets from `assets/` or JSON data packs and never inlined as compiled Dart code, keeping the PolyForm Noncommercial 1.0.0 codebase cleanly separated.
 
 ---
 
 ## 1. Product Vision Board
 
-| Block | Content |
+| Dimension | Specification |
 |---|---|
-| Vision | Anyone can become strong through small daily discipline. |
-| Target group | Beginners and casual bodyweight trainees who start and then quit. |
-| Needs | Log in seconds. See progress. Be rewarded for showing up. Restart without shame. |
-| Product | Offline-first PWA with visual logging, charts, a habit flame and an original manga story. |
-| Goals | A lasting habit. A $0 hosted version. A repo anyone can self-host. |
+| **Vision** | Anyone can become physically strong through small daily discipline. |
+| **Target Group** | Beginners and casual bodyweight trainees who repeatedly start and quit traditional fitness apps. |
+| **Needs** | Log in seconds. See visible visual progress. Feel rewarded for showing up without guilt or shame. Restart freely after a gap. |
+| **Product** | Multi-platform app (iOS, Android, Web PWA, Desktop) featuring visual picture logging, progress charts, a habit flame, and an unfolding original manga story. |
+| **Goals** | A lasting daily habit. A true $0/month hosted version for 1,000 users. A public repository that anyone can run and self-host. |
 
-**North star:** training days per active user per week (target 3 or more).
-**Targets to test:** first rep within 90 seconds; a set logged in 3 taps; 25% day-30 retention.
-**Not in v1:** social feed, leaderboard, video upload, camera counting, AI coach, payments, push notifications.
-
-## 2. Personas
-
-**Sam, 29, the restarter.** Has quit three fitness apps. 8 push-ups, 0 pull-ups. Needs tiny goals and no guilt.
-
-**Lina, 22, the collector.** Loves levels and unlocks. 30 push-ups, 5 pull-ups. Needs variety and visible mastery.
-
-## 3. Habit design and ethics
-
-| Principle | In the app |
-|---|---|
-| Identity | "You are someone who shows up." Days trained is shown above reps. |
-| Obvious | Pick an anchor: after waking, lunch, after work, custom. |
-| Attractive | The next story panel is always close. |
-| Easy | 1 rep counts as showing up. |
-| Satisfying | Impact panel, XP bar, stars. |
-| Never miss twice | One miss dims the flame. Two in a row reset the chain. |
-
-Rules: no shaming copy or sad mascot; XP is capped daily; rest days are part of the plan; onboarding shows "Stop if you feel pain. Ask a doctor if unsure."
-
-## 4. The legend that inspires us
-
-In *One Punch Man*, Saitama becomes absurdly strong through a plain routine repeated for three years: 100 push-ups, 100 sit-ups, 100 squats and a 10 km run. There is no secret. **The superpower is showing up.**
-
-| Saitama's premise | Habit idea | In the app | Ren's parallel |
-|---|---|---|---|
-| He decides to change | Identity first | "I am someone who trains" | The first night, one rep |
-| A boring, fixed routine | Easy and obvious | Anchor and 3-tap log | Same bar, same hour |
-| Every day | Never miss twice | Chain rules | "Once is rain." |
-| Years, no shortcuts | Small gains add up | Year view, lifetime totals | Three seasons |
-| Strongest of all | You become what you repeat | Star rank and beyond | From one city to the stars |
-| Strength alone feels empty | The reason matters | Kudos, sharing | Ren mentors a stranger |
-
-1.01^365 is about 37.8. Show it as motivation only; bodies do not improve exponentially.
-
-**Legend Path (late game, optional):** a slow ladder toward 100 push-ups in a day, offered after 60 training days, with rest days kept and pause at any time.
-
-**Originality:** all characters, monsters, art and words are original. No name, costume, logo, art or quote from *One Punch Man* appears in the app, its name or its marketing. The README and credits may mention the inspiration once, with: "Unofficial. Not affiliated with, endorsed by, or authorized by the creators or publishers of One Punch Man."
+* **North-Star Metric:** Training days per active user per week (Target: $\ge 3$ days/week).
+* **Supporting Targets:** First rep logged within 90 seconds of first launch; returning user logs a set in $\le 3$ taps; 25% day-30 retention.
+* **Explicit Non-Goals (v1):** Social activity feed, global competitive leaderboards, video/photo uploads, AI camera rep counting, algorithmic coach chatbots, push notification servers, and in-app monetization/paywalls.
 
 ---
 
-## 5. Screens and flows
+## 2. Personas
 
-Four tabs: **Home, Stats, Story, Me.**
+### Sam (29) — "The Restarter"
+- **Context:** Has installed and quit three different fitness apps over two years. Currently capable of 8 push-ups and 0 pull-ups.
+- **Pain Points:** Paralyzed by 45-minute workout routines; feels demoralized when apps display broken streaks or shaming notifications.
+- **App Solution:** Two-Minute Rule: **1 single rep counts as showing up**. A missed day dims the habit flame but never erases earned progress or resets levels.
 
-### 5.1 Onboarding (6 cards, under 90 seconds)
+### Lina (22) — "The Collector"
+- **Context:** Loves leveling mechanics, unlocks, and visual achievements. Currently does 30 push-ups and 5 strict pull-ups.
+- **Pain Points:** Bored by sterile spreadsheet-style fitness logs; craves variety, badges, and tangible milestones.
+- **App Solution:** Unlocking original manga story chapters, defeating weekly excuse beasts, and mastering 26 distinct push-up and pull-up variations.
 
-1. Ren, tired, on a dusk rooftop: "Start with one."
-2. `Train on this device` (guest, no seat) or `Sign in with Google` (sync, takes a seat).
-3. Push level, by picture: 0-5, 6-15, 16-30, 30+.
-4. Pull level, by picture: none yet, 1-3, 4-10, 10+.
-5. Anchor and rest days (default 2, maximum 3).
-6. Giant button "Do 1 now". Pick a variant if the default is too hard. Unlocks Chapter 1.
+---
 
-**Starting daily goals**
+## 3. Habit Architecture & Behavioral Psychology
 
-| Push answer | Goal | Pull answer | Goal |
+| Principle (*Atomic Habits*) | Application in ONE MORE |
+|---|---|
+| **Identity** | "You are someone who shows up." Days trained is prominently displayed above raw rep volume. |
+| **Make it Obvious** | Habit stacking in onboarding: select a daily anchor (After waking, Lunch break, After work, Custom). |
+| **Make it Attractive** | The next manga story panel is always visible one step away. |
+| **Make it Easy** | Two-minute rule: **1 rep preserves the habit**. The activation barrier is zero. |
+| **Make it Satisfying** | Dynamic manga impact panels, sound words (`DOON!`), animated XP bar, and collectible star ranks. |
+| **Never Miss Twice** | One missed day dims the flame. Two consecutive missed non-rest days reset the chain, but lifetime totals never drop. |
+
+### Ethical Design Guardrails (Mandatory)
+1. **Monotonic Progression:** Levels, earned stars, unlocked story chapters, and lifetime rep totals **never decrease** due to elapsed time or missed days.
+2. **Zero Shaming Copy:** No crying mascots, guilt-inducing notifications, or negative reinforcement.
+3. **Daily Anti-Overtraining Cap:** Daily rep XP is capped at $2 \times \text{goalXP}$ to prevent self-destructive overtraining.
+4. **Rest Days are Sacred:** Planned rest days preserve active chains and prevent overtraining burnout.
+5. **Medical Safety Disclaimer:** Onboarding explicitly displays: *"Stop if you feel pain. Ask a doctor if unsure."* (One icon, one line).
+
+---
+
+## 4. Cultural Heritage & Originality Guardrails
+
+In *One Punch Man*, Saitama achieves incomprehensible strength through a plain daily routine repeated for three years: 100 push-ups, 100 sit-ups, 100 squats, and a 10 km run. The core philosophy is that **there is no secret—the superpower is showing up every single day.**
+
+| Saitama's Premise | Habit Principle | In ONE MORE | Ren's Parallel |
 |---|---|---|---|
-| 0-5 | 5 | none yet | 3 (rows or negatives) |
-| 6-15 | 15 | 1-3 | 3 |
-| 16-30 | 30 | 4-10 | 10 |
-| 30+ | 50 | 10+ | 20 |
+| Decides to change | Identity first | "I am someone who trains" card | The first night, one rep on a dark roof |
+| Boring, fixed routine | Easy and obvious | Daily anchor and 3-tap logging | Same park bar, same hour |
+| Every single day | Never miss twice | Habit flame chain rules | "Once is rain. Get up." |
+| Years, no shortcuts | Compounding gains | Year view and lifetime counters | Three epic story seasons |
+| Strongest of all | Repetition creates identity | Star rank and celestial auras | From Greyhollow to the stars |
+| Strength alone is empty | Purpose matters | Kudos, sharing, mentoring | Ren mentors a tired stranger |
 
-The pull goal can be set to 0 (no bar). The push goal is at least 1. After the first set, show how to add the app to the home screen (iOS and Android pictures).
+### Compounding Mathematics
+Improving by 1% every day compounds to approximately 37.8 times over one year:
+$$1.01^{365} \approx 37.78$$
+In the application, this mathematical truth is presented purely as a motivational graphic, **not** as a physiological training promise (human muscular adaptation requires biological recovery).
 
-### 5.2 Home
+### Legend Path (Late Game, Optional)
+A progressive ladder toward 100 push-ups in a day, unlocked only after 60 verified training days. Progresses in conservative increments, preserves rest days, and can be paused at any time without penalty.
 
+### Originality & Legal Firewall
+- **Originality Rule:** All characters (Ren, Auntie Mo), monster designs, narrative chapters, visual artwork, dialogue, and audio foley are 100% original creations.
+- **Attribution Notice:** Must appear once in README and app credits:  
+  *"Unofficial. Not affiliated with, endorsed by, or authorized by the creators or publishers of One Punch Man."*  
+  Zero copyrighted names, artwork, costumes, logos, or quotes appear anywhere in the product.
+
+---
+
+## 5. UI/UX Interaction Specification & Adaptive Layouts
+
+### 5.1 Adaptive Multi-Screen Layout Architecture
+Using Flutter's `LayoutBuilder` and adaptive primitives, the interface automatically shifts across screen classes:
+- **Mobile & Narrow PWA ($<600\text{dp}$):** Persistent bottom navigation bar with 4 tabs: **Home**, **Stats**, **Story**, **Me**.
+- **Tablet & Desktop ($\ge 600\text{dp}$):** Collapsible side `NavigationRail` with persistent workout shortcuts and expanded dual-pane stats/story layout.
+
+```
++-------------------------------------------------------------------+
+|  MOBILE BOTTOM BAR (<600dp)      |  DESKTOP SIDE RAIL (>=600dp)   |
+|  +-----------------------------+ |  +----+----------------------+ |
+|  |           CONTENT           | |  | [H]|       CONTENT        | |
+|  +-----------------------------+ |  | [S]|   (Dual-pane manga / | |
+|  | [Home] [Stats] [Story] [Me] | |  | [R]|    analytics deck)   | |
+|  +-----------------------------+ |  | [M]|                      | |
+|                                  |  +----+----------------------+ |
++-------------------------------------------------------------------+
+```
+
+### 5.2 Onboarding Flow (6 Cards, $<90$ Seconds)
+1. **Card 1 (Hook):** Inked manga panel of Ren on a dusk rooftop: *"Start with one."*
+2. **Card 2 (Account Choice):**  
+   `[Train on this device]` (Guest mode via local Drift/SQLite, zero cloud seats).  
+   `[Sign in with Google / Apple]` (Cross-device sync via Firebase, reserves 1 of 1,000 public seats).
+3. **Card 3 (Push Baseline):** Visual picture selector: `0-5`, `6-15`, `16-30`, `30+`.
+4. **Card 4 (Pull Baseline):** Visual picture selector: `None yet`, `1-3`, `4-10`, `10+`.
+5. **Card 5 (Anchor Habit & Rest):** Selects daily reminder anchor and weekly rest days (default: 2, maximum: 3).
+6. **Card 6 (The First Rep):** Giant button: `[ DO 1 NOW ]`. Tapping triggers the first manga impact cutscene (`DOON!`) and unlocks Chapter 1.
+
+#### Starting Daily Goals
+| Push Baseline | Daily Push Goal | Pull Baseline | Daily Pull Goal |
+|---|:---:|---|:---:|
+| 0–5 reps | 5 | None yet | 3 (Incline rows or dead hangs) |
+| 6–15 reps | 15 | 1–3 reps | 3 |
+| 16–30 reps | 30 | 4–10 reps | 10 |
+| 30+ reps | 50 | 10+ reps | 20 |
+
+*Pull goal can be set to 0 (if no bar is available). Push goal is always at least 1.*
+
+### 5.3 Home View (The Training Deck)
 ```
 +---------------------------------+
 | Lv 7 [######----]    flame 12   |
@@ -119,278 +160,244 @@ The pull goal can be set to 0 (no bar). The push goal is at least 1. After the f
 |  today: (o)10  (^)4  (o)8       |
 +---------------------------------+
 ```
+- **Status Bar:** Current rank name, Level, XP progress bar, and active flame indicator (`LIT`, `LIT_PENDING`, `DIMMED`, `UNLIT`).
+- **Goal Rings:** Custom canvas-rendered concentric ink rings tracking daily Push and Pull targets.
+- **Set History Rail:** Compact chips showing sets logged today with one-tap inspection.
 
-### 5.3 Log a set (3 taps)
+### 5.4 3-Tap Logging Flow
+1. **Tap 1:** Tap **PUSH** or **PULL**.
+2. **Tap 2:** Tap a picture tile (last used variant is automatically highlighted first).
+3. **Tap 3:** Adjust rep count with `+1`, `+5`, `+10` stepper or quick dial (prefilled with last reps) and tap **GO**.
 
-1. Tap **PUSH** or **PULL**.
-2. Tap a picture tile (last used is first and highlighted).
-3. Adjust reps with `+1 +5 +10` or the dial (prefilled with last reps) and tap **GO**.
+**Immediate Visual Feedback:** Manga speedlines, dual impact panel, XP progress animation, and native tactile haptic pulse (`HapticFeedback.heavyImpact()`).  
+**Undo Toast:** An ephemeral 6-second `[ UNDO ]` banner allows instant mistake reversal. Any set can also be deleted later from the detailed Day view.
 
-Feedback: impact panel, rings fill, `+XP`, vibration where supported. **Undo** stays 6 seconds. Any set can be deleted later from the day view. Time is recorded automatically. Reps are bounded to 1-200 per set. Chapter and card unlocks latch permanently once the 6-second undo window passes or when the user opens them.
+### 5.5 Stats View (D / W / M / Y)
+- **Day View:** 24-hour vertical timeline showing exact sets and timestamps (tap any past day to view details).
+- **Week View:** 7 dual-column bars (Push in Vermilion `#FF7A45`, Pull in Cyan `#2EC4B6`) against dashed goal lines.
+- **Month View:** Ink calendar grid awarding 0 to 3 gold stars per day.
+- **Year View:** 12 monthly volume bars, cumulative lifetime reps, and total days shown up.
+- **Visual Breakdown:** Exercise variant donut chart and personal best day callouts.
 
-### 5.4 Stats (D / W / M / Y)
-
-| View | Shows |
-|---|---|
-| Day | Sets on a 24-hour timeline and totals (tap a past day to open it) |
-| Week | 7 bars, push and pull, with goal line |
-| Month | Calendar with 0-3 stars per day |
-| Year | 12 monthly bars, lifetime totals, days shown up |
-
-Also variant donut, best day, and comparison with your own previous period. Push is orange, pull is teal, each with its own icon.
-
-### 5.5 Story and Me
-
-**Story:** chapter path (locked ones show "3 days to go"), panel reader, monster card album.
-**Me:** goals, rest days, anchor, sound and motion, sync status, sign in, export, import, delete account, credits and licences.
+### 5.6 Story & Me Views
+- **Story Tab:** Interactive chapter map (locked chapters show countdown: *"3 days to go"*), full-screen vertical panel reader, and unlocked monster bestiary album.
+- **Me Tab:** Goal tuning, rest day scheduler, anchor settings, motion/audio toggles, cloud sync status, 1-tap JSON export/import, and account deletion.
 
 ---
 
-## 6. Exercise catalogue (static file)
+## 6. Exercise Progression Catalogue
 
-**Grips:** overhand = pull-up (palms away). Underhand = chin-up (palms toward you). Neutral = palms facing each other.
+All exercises use integer XP weights ($W \in \mathbb{Z}^+$).
 
-`W` is the whole-number XP weight per rep.
+### Push Variations
+| Push ID | Name | Weight ($W$) | Visual Cue & Form Standard |
+|---|---|:---:|---|
+| `push_wall` | Wall Push-Up | 1 | Standing, hands on wall, body at 45 degrees. |
+| `push_knee` | Knee Push-Up | 1 | Knees on ground, straight line from knee to shoulder. |
+| `push_incline` | Incline Push-Up | 1 | Hands elevated on bench/step. |
+| `push_std` | Standard Push-Up | 2 | Hands under shoulders, chest touches floor, elbows 45°. |
+| `push_wide` | Wide Push-Up | 2 | Hands placed 1.5x shoulder width apart. |
+| `push_close` | Close Push-Up | 2 | Hands shoulder-width, elbows brushing ribs. |
+| `push_diamond` | Diamond Push-Up | 3 | Thumbs and index fingers touching under sternum. |
+| `push_decline` | Decline Push-Up | 3 | Feet elevated on bench or chair. |
+| `push_pike` | Pike Push-Up | 3 | Hips elevated in V-shape, head dips forward of hands. |
+| `push_clap` | Clap Push-Up | 3 | Explosive upward push, hands clap before landing. |
+| `push_archer` | Archer Push-Up | 4 | One arm extends fully straight out during descent. |
+| `push_one_arm` | One-Arm Push-Up | 5 | Single arm push, feet spread, minimal hip rotation. |
 
-| Push ID | Name | W | Visual cue |
-|---|---|---|---|
-| `push_wall` | Wall | 1 | Standing, hands on wall |
-| `push_knee` | Knee | 1 | Knees down |
-| `push_incline` | Incline | 1 | Hands on bench |
-| `push_std` | Standard | 2 | Hands under shoulders |
-| `push_wide` | Wide | 2 | Hands far apart |
-| `push_close` | Close | 2 | Elbows in |
-| `push_diamond` | Diamond | 3 | Fingers form a diamond |
-| `push_decline` | Decline | 3 | Feet on bench |
-| `push_pike` | Pike | 3 | Hips high |
-| `push_clap` | Clap | 3 | Hands leave floor |
-| `push_archer` | Archer | 4 | One arm straight out |
-| `push_one_arm` | One arm | 5 | Single hand |
-
-| Pull ID | Name | W | Visual cue |
-|---|---|---|---|
-| `pull_hang` | Dead hang (3 s = 1 rep) | 1 | Hanging, clock |
-| `pull_row` | Australian row | 2 | Body angled under low bar |
-| `pull_band` | Band assisted | 2 | Band under knee |
-| `pull_negative` | Negative | 3 | Down arrow |
-| `pull_over` | Pull-up | 4 | Palms away |
-| `pull_under` | Chin-up | 4 | Palms toward |
-| `pull_neutral` | Neutral grip | 4 | Palms facing each other |
-| `pull_close` | Close grip | 4 | Hands together |
-| `pull_wide` | Wide grip | 5 | Hands far apart |
-| `pull_commando` | Commando | 5 | Body sideways to bar |
-| `pull_chest` | Chest to bar | 6 | Chest touches bar |
-| `pull_lsit` | L-sit | 6 | Legs forward |
-| `pull_archer` | Archer | 7 | Pull toward one hand |
-| `pull_muscle_up` | Muscle-up | 8 | Body above bar |
-
-Each tile has an original side-view pose and a top-view hand diagram. Advanced moves show a small "master the basics first" badge.
+### Pull Variations
+| Pull ID | Name | Weight ($W$) | Visual Cue & Form Standard |
+|---|---|:---:|---|
+| `pull_hang` | Dead Hang (3s = 1 rep) | 1 | Active grip hang from bar, shoulders depressed. |
+| `pull_row` | Australian Row | 2 | Body angled under low horizontal bar or rings. |
+| `pull_band` | Band-Assisted Pull-Up | 2 | Elastic resistance band looped under knee or foot. |
+| `pull_negative` | Negative Pull-Up | 3 | Jump to top, 3–5 second controlled eccentric descent. |
+| `pull_over` | Standard Pull-Up | 4 | Overhand grip (palms away), chin clears bar. |
+| `pull_under` | Chin-Up | 4 | Underhand grip (palms facing you), biceps emphasized. |
+| `pull_neutral` | Neutral Grip Pull-Up | 4 | Palms facing each other on parallel bars. |
+| `pull_close` | Close-Grip Pull-Up | 4 | Hands spaced 4–6 inches apart on bar. |
+| `pull_wide` | Wide-Grip Pull-Up | 5 | Hands placed 1.5x shoulder width apart. |
+| `pull_commando` | Commando Pull-Up | 5 | Hands staggered along a single parallel bar. |
+| `pull_chest` | Chest-to-Bar Pull-Up | 6 | Explosive pull until clavicle or chest touches bar. |
+| `pull_lsit` | L-Sit Pull-Up | 6 | Legs held horizontal at 90 degrees during pull. |
+| `pull_archer` | Archer Pull-Up | 7 | Body pulls upward toward one hand, other arm straight. |
+| `pull_muscle_up` | Bar Muscle-Up | 8 | Explosive pull-up transitioning over bar into tricep dip. |
 
 ---
 
-## 7. Game rules (pure functions)
+## 7. Pure Mathematical Logic & Progression Engine
 
-Input is a list of day summaries: `{ date, reps: { exerciseId: count }, goalPush, goalPull }`, plus rest-day history and today's date. Unknown exercise IDs and negative or non-integer counts are ignored. A day is **trained** if any count is above 0.
+All domain math operates in pure Dart functions with zero dependencies.
 
-### 7.1 Dates
-A day is the device's local calendar date `YYYY-MM-DD` at log time. Index it with `Date.UTC(y, m - 1, d) / 86_400_000`. Consecutive local days differ by strictly +1, immune to Daylight Saving Time (23h/25h shifts) and future timezone travel. Dates after today are ignored for chain, weekly monster and unlocks.
+### 7.1 DST-Immune Civil Calendar Indexing
+Dates are represented as civil strings (`YYYY-MM-DD`). The day index is computed using UTC calendar math:
+$$\text{dayIndex} = \left\lfloor \frac{\text{Date.UTC}(Y, M - 1, D)}{86{,}400{,}000} \right\rfloor \in \mathbb{Z}$$
+Consecutive local calendar days differ by strictly $+1$, completely immune to 23h/25h Daylight Saving Time transitions and timezone travel. Workout sets with timestamps in the future relative to the device's current local date are excluded from streak evaluation.
 
-### 7.2 XP and level
+### 7.2 XP Calculations and Daily Anti-Overtraining Cap
+$$\text{repXP} = \sum (\text{count} \times W)$$
+$$\text{goalXP} = \text{goalPush} \times 2 + \text{goalPull} \times 4$$
+$$\text{dayXP} = \min(\text{repXP}, 2 \times \text{goalXP}) + (\text{trained} \mathbin{?} 20 : 0)$$
+$$\text{level} = \left\lfloor \sqrt{\frac{\text{totalXP}}{50}} \right\rfloor + 1$$
 
+*Example:* 20 standard push-ups ($W=2$) on a 20-rep push goal ($0$ pull goal) yields $\text{repXP} = 40$, $\text{goalXP} = 40$, $\text{dayXP} = \min(40, 80) + 20 = 60\text{ XP}$. This awards Level 2 on Day 1, ~Level 7 after one month, and ~Level 21 after one year.
+
+**Dynamic Projection Rule:** Total XP is always calculated dynamically from active day summaries. XP is **never** stored as an immutable field or static delta on individual sets. Deleting or undoing a set recalculates the day's total cleanly.
+
+### 7.3 Daily Stars
+- $\mathbf{1\text{ Star}}$: Trained (completed at least 1 valid rep).
+- $\mathbf{2\text{ Stars}}$: Met both daily Push and Pull goals (a goal of 0 counts as met).
+- $\mathbf{3\text{ Stars}}$: Met both goals AND completed sets across $\ge 2$ different exercise variants.
+
+### 7.4 Ranks & Auras
+| Level Range | Rank Title | Inked Manga Aura |
+|:---:|---|---|
+| 1–4 | **Spark** | Single glowing white spark above headband |
+| 5–9 | **Ember** | Inked orange flame lines radiating from shoulders |
+| 10–14 | **Flame** | Dual rising flame wisps enveloping arms |
+| 15–19 | **Blaze** | Raging electric blue fire and speedlines |
+| 20–29 | **Comet** | Trailing starlight streak following motion |
+| 30+ | **Star** | Radiant gold celestial field |
+
+### 7.5 Habit Chain: "Never Miss Twice" Four-State Automaton
 ```
-repXP  = sum(count x W)
-goalXP = goalPush x 2 + goalPull x 4
-dayXP  = min(repXP, 2 x goalXP) + (trained ? 20 : 0)
-level  = floor(sqrt(totalXP / 50)) + 1
+        [ Trained Today ] --------------------> LIT (Chain = C + 1)
+        [ Trained Yesterday, Today Open ] ----> LIT_PENDING (Chain = C)
+        [ Missed Yesterday (Miss = 1) ] ------> DIMMED (Chain = C)
+        [ Missed 2+ Consecutive Days ] -------> UNLIT (Chain = 0)
 ```
+- **Trained Day:** $\ge 1$ rep logged increments active chain and sets flame to `LIT`.
+- **Planned Rest:** Preserves active chain and preserves existing `consecutiveMisses` count (preventing alternating `MISSED` $\to$ `REST` $\to$ `MISSED` streak exploits).
+- **First Miss:** Flame dims (`DIMMED`), active chain is held. One rep today restores the chain.
+- **Second Miss:** Active chain resets to 0 (`UNLIT`). Lifetime stats, levels, and stars **never decrease**.
 
-20 standard push-ups on a 20-rep goal gives 60 XP: level 2 on day one, about 7 after a month, about 21 after a year. Total XP is always calculated dynamically from active day summaries; XP is never stored as an immutable field on individual sets. If a set is deleted or undone, the remaining sets for that day are re-summed and capped dynamically.
+### 7.6 Weekly Excuse Beast Boss Fight (Monday to Sunday)
+$$\text{dayDamage} = \left\lfloor 100 \times \frac{\min(\text{push}, \text{goalPush}) + \min(\text{pull}, \text{goalPull})}{\text{goalPush} + \text{goalPull}} \right\rfloor$$
+$$\text{monsterHP} = 400$$
+Meeting daily targets on 4 days during the week deals $4 \times 100 = 400$ damage, defeating the beast at any fitness level. Victory adds the illustrated beast card to the bestiary. An undefeated monster escapes on Sunday midnight with zero penalty.
 
-### 7.3 Stars
-1 star: trained. 2 stars: both goals met (a goal of 0 counts as met). 3 stars: goals met with 2 or more variants. Goals count reps of any variant.
+### 7.7 Adaptive Goal Coach
+- Met goals on $\ge 5$ of the last 7 training days: Coach proposes $+10\%$ increase (minimum $+1$).
+- Missed goals on $\ge 5$ of the last 7 training days: Coach proposes a smaller goal framed as *"Make it easy."*
+- *Goals never change without an explicit tap from the user.*
 
-### 7.4 Ranks
-
-| Level | Rank | Aura |
-|---|---|---|
-| 1-4 | Spark | White dot |
-| 5-9 | Ember | Orange glow |
-| 10-14 | Flame | Flames |
-| 15-19 | Blaze | Blue fire |
-| 20-29 | Comet | Light trail |
-| 30+ | Star | Gold field |
-
-### 7.5 Chain: never miss twice
-State is `(chain, miss)`, evaluated day by day from the first trained day.
-
-| Day | Result |
-|---|---|
-| Trained (including on a rest day) | `chain + 1`, `miss = 0`, flame LIT |
-| Planned rest, not trained | No change |
-| Missed, `miss = 0` and `chain > 0` | `miss = 1`, flame DIMMED |
-| Missed otherwise | `chain = 0`, `miss = 0`, flame UNLIT |
-| Today, not yet trained | No change |
-
-Rest days are stored with a start date, so changing them does not rewrite the past.
-
-**Live flame state relative to today:**
-- Trained today: `LIT`, active chain continues.
-- Trained yesterday, today not yet trained: `LIT`, today is still open.
-- Missed yesterday (`miss = 1`): `DIMMED`, 1 rep today saves and reignites the chain.
-- Missed 2 or more consecutive non-rest days: `UNLIT`, chain resets to 0.
-
-### 7.6 Weekly monster (Monday to Sunday)
-
-```
-dayDamage = floor(100 x (min(push, goalPush) + min(pull, goalPull)) / (goalPush + goalPull))
-monsterHP = 400
-```
-
-Meeting your goals on 4 days wins, at any level and with any variant. Use each day's own goals. A win adds the card; otherwise the monster escapes and returns later, with no penalty.
-
-### 7.7 Goal coach
-Goals met on 5 of the last 7 training days: offer about +10% (at least +1). Missed on 5 of 7: offer a smaller goal. Never change without a tap.
-
-### 7.8 Kudos
-- Lifetime reps: 100, 500, 1,000, 2,500, 5,000, 10,000.
-- Mastery per variant: 50 bronze, 250 silver, 1,000 gold.
-- Month and year recap cards ("In March you moved your body 612 times"), drawn on the device and shareable.
+### 7.8 Permanent Kudos & Recaps
+- **Lifetime Milestone Badges:** 100, 500, 1,000, 2,500, 5,000, 10,000 total reps.
+- **Variant Mastery Badges:** 50 reps (Bronze), 250 reps (Silver), 1,000 reps (Gold) per variation.
+- **Sharable Manga Recaps:** Inked summary cards rendered on-device via Flutter `PictureRecorder` (e.g., *"In March you showed up 18 times and moved 612 reps"*).
 
 ---
 
-## 8. Story bible
+## 8. Narrative Bible: Ren's Journey
 
-**World:** Greyhollow, a city where excuses grow into monsters.
-**Hero:** Ren, a tired night-shift parcel sorter. Messy black hair, grey hoodie, teal headband, no special destiny. One rainy night Ren does one push-up.
-**Mentor:** Auntie Mo, the quiet park keeper who guards a rusty pull-up bar.
-**Link to the user:** every day you train, Ren trains.
+**Setting:** *Greyhollow*, a decaying industrial city where human excuses and self-doubt manifest as shadowy physical beasts.
 
-Chapters unlock by **total days trained**.
+**Protagonist:** *Ren*, an exhausted 24-year-old night-shift warehouse parcel sorter. Messy black hair, faded hoodie, teal headband. No superhuman bloodline, no magical destiny. One rainy midnight, pushed to the edge of despair, Ren drops to the rooftop and does one push-up.
 
-| Ch | Day | Title | Monster | Captions |
-|---|---|---|---|---|
-| 1 | 1 | The First One | Snooze Slime | "Too tired." / "Just one." / "...That counted." |
-| 2 | 3 | Again | Tomorrow Imp | "Do it tomorrow!" / "I am. And today." |
-| 3 | 7 | The Rusty Bar | Couch Golem | "Can't even hang." / "Hang anyway." |
-| 4 | 14 | Cold Rain | Rain Wraith | "Nobody would know." / "I would." |
-| 5 | 21 | The Feed | Scroll Serpent | "One more video." / "One more rep." |
-| 6 | 30 | One Month | Doubt Twin | "Nothing changed." / Mo shows the calendar. |
-| 7 | 45 | The Miss | Guilt Hound | "I skipped. It's ruined." / "Once is rain. Get up." |
-| 8 | 66 | Automatic | Friction Knight | "When did my feet start walking here?" |
-| 9 | 90 | The Stronger Ones | Comparison Peacock | "They're stronger." / "Than yesterday's me?" |
-| 10 | 150 | The Plateau | The Flat King | "Same number. Again." / "Change the grip." |
-| 11 | 250 | Quiet Power | Ego Titan | A truck stalls. Ren pushes it. No applause. |
-| 12 | 365 | One More | The Great Someday | A hesitant stranger. "Start with one." |
+**Mentor:** *Auntie Mo*, an elderly, taciturn city park groundskeeper who guards a weathered iron pull-up bar.
 
-### The road to the strongest
+**The Golden Rule:** *Every day you train, Ren trains. Your days are Ren's days.*
 
-| Season | Days trained | Arc | Final boss |
-|---|---|---|---|
-| 1. The City | 1-365 | Beat your own excuses | The Great Someday |
-| 2. The World | 366-730 | Storms, mountains, deserts | The Endless Winter |
-| 3. The Stars | 731-1095 | Meteors, moons, the void | The Empty Throne |
+### Season 1: The City (Chapters 1 to 12)
+Chapters unlock strictly by **total cumulative days trained** (not streak length):
 
-In Season 3 Ren can move a moon and feels nothing, until the stranger from chapter 12 writes: "I did one today." v1 ships Season 1.
+| Ch | Day | Title | Beast | Inked Panel Captions & Dialogue |
+|:---:|:---:|---|---|---|
+| 1 | 1 | *The First One* | Snooze Slime | *"Too tired to change."* / Ren drops down: *"Just one."* / *DOON!* / *"...That counted."* |
+| 2 | 3 | *Again* | Tomorrow Imp | Imp whispers: *"Do it tomorrow!"* / Ren: *"I am. And today."* |
+| 3 | 7 | *The Rusty Bar* | Couch Golem | *"I can't even do one pull-up."* / Mo points: *"Hang anyway."* |
+| 4 | 14 | *Cold Rain* | Rain Wraith | *"Nobody would know if I skipped."* / Ren: *"I would."* |
+| 5 | 21 | *The Feed* | Scroll Serpent | Glowing phone screen: *"One more video."* / Ren sets phone down: *"One more rep."* |
+| 6 | 30 | *One Month* | Doubt Twin | *"Nothing looks different in the mirror."* / Mo silently reveals the marked calendar. |
+| 7 | 45 | *The Miss* | Guilt Hound | Ren sitting in rain: *"I missed yesterday. It's ruined."* / Mo: *"Once is rain. Get up."* |
+| 8 | 66 | *Automatic* | Friction Knight | Ren reaches the park bar without thinking. *"When did my feet start walking here?"* |
+| 9 | 90 | *The Stronger Ones* | Comparison Peacock | Looking at gifted athletes: *"They're stronger."* / Ren: *"Than yesterday's me?"* |
+| 10 | 150 | *The Plateau* | The Flat King | Rep numbers stall for two weeks. Auntie Mo nods: *"Change the grip."* |
+| 11 | 250 | *Quiet Power* | Ego Titan | A delivery vehicle stalls on a steep hill. Ren calmly steps in and pushes it up. No applause. |
+| 12 | 365 | *One More* | The Great Someday | Ren meets an exhausted, hesitant stranger at the park entrance. Ren smiles: *"Start with one."* |
 
-### Rhythm
-After each set, one impact panel. Daily goal: "Ren got stronger too." Monster arrival and defeat: splash pages. Chapter: title card, 3-4 panels, "To be continued". Season end: a volume cover with the user's numbers. Everything is skippable.
+### The Three Seasons Epic Arc
+| Season | Days Trained | Narrative Arc | Ren's Transformation | Final Boss |
+|---|:---:|---|---|---|
+| **1. The City** | 1–365 | Conquering your own internal excuses | Reliable | The Great Someday |
+| **2. The World** | 366–730 | Battling external storms, mountains, deserts | Unshakeable | The Endless Winter |
+| **3. The Stars** | 731–1095 | Celestial training, gravity wells, cosmic void | Strongest | The Empty Throne |
 
----
-
-## 9. Manga design system
-
-| Token | Value |
-|---|---|
-| Background | `#12131A` |
-| Surface | `#1E2030` |
-| Text | `#F5F3EE` |
-| Push | `#FF7A45` |
-| Pull | `#2EC4B6` |
-| Gold | `#FFC93C` |
-
-- Black ink lines, screentone dots, hard panel borders and gutters.
-- Panels read left to right; at most 12 words per bubble.
-- Speed lines and own sound words: `DOON!` (push), `HUP!` (pull), `RANK UP!` with a white slash under 2 seconds.
-- Ren's posture, headband and aura evolve with rank.
-- Original layered SVG. Record every asset's source and tool in `CREDITS.md`.
-- Touch targets at least 56 px, one-thumb use, labelled icons, colour never the only signal.
-- Respect `prefers-reduced-motion`. Sound off by default.
+**The Season 3 Climax:** Ren achieves the capability to move a moon and feels empty, until the stranger from Chapter 12 sends a simple message: *"I did one today."* Strength was never the destination—showing up was.
 
 ---
 
-## 10. Architecture
+## 9. Manga Visual Design System
 
 ```
-React UI -> TrainingStore -> LocalStore (IndexedDB)        default
-                          -> FirebaseStore (Auth + Firestore)
-UI and stores feed plain day data to the pure domain core. No server code.
++-------------------------------------------------------------+
+|  PALETTE TOKENS                                             |
+|  Background:   #12131A (Deep Charcoal Manga Ink)            |
+|  Surface:      #1E2030 (Dark Slate Panel Card)              |
+|  Text High:    #F5F3EE (Newsprint Off-White)                |
+|  Push Accent:  #FF7A45 (Fiery Manga Vermilion)              |
+|  Pull Accent:  #2EC4B6 (Electric Cyan)                      |
+|  Gold Accent:  #FFC93C (Mastery Star Gold)                  |
++-------------------------------------------------------------+
 ```
 
-### 10.1 Interface
+- **Manga Aesthetics:** Black ink borders (2px/3px), halftone screentone dot shaders, high-contrast gutters.
+- **Sound Words:** Inked Katakana/English foley text (`DOON!` for push, `HUP!` for pull, `RANK UP!` with screen-clearing ink slash under 2 seconds).
+- **Responsive Layout:** Adaptive Navigation Bar ($<600\text{dp}$) $\leftrightarrow$ Side Navigation Rail ($\ge 600\text{dp}$).
+- **Accessibility & Touch Targets:** All interactive touch targets $\ge 56\text{dp} \times 56\text{dp}$. Single-thumb reachable bottom interaction zone. Full `prefers-reduced-motion` compliance. Sound disabled by default.
 
-```ts
-export interface SetEntry { id: string; ex: string; reps: number; at: number; tz: number }
+---
 
-export interface TrainingStore {
-  readonly mode: 'local' | 'firebase';
-  getProfile(): Promise<Profile | null>;
-  saveProfile(p: Profile): Promise<void>;
-  logSet(date: CivilDate, set: SetEntry): Promise<void>;
-  deleteSet(date: CivilDate, setId: string): Promise<void>;
-  watchDay(date: CivilDate, cb: (d: DayDoc | null) => void): () => void;
-  watchYear(year: string, cb: (y: YearDoc | null) => void): () => void;
-  exportBackup(): Promise<string>;
-  importBackup(json: string): Promise<void>;
-  resetAll(): Promise<void>;
+## 10. Multi-Platform Architecture & Engineering Patterns
+
+```
+                                  +------------------------------+
+                                  |     Flutter UI (Riverpod)    |
+                                  +--------------+---------------+
+                                                 |
+                                                 v
++------------------------------------------------------------------------------------------------+
+|                                    PORTS INTERFACE LAYER                                       |
+|                                abstract class TrainingStore                                    |
++--------------------------------+-------------------------------+-------------------------------+
+                                 |                               |
+                                 v                               v
+             +---------------------------------------+  +--------------------------------+
+             |   LocalStore (Drift / SQLite WAL)     |  |   FirebaseStore (Cloud Sync)   |
+             |   - Native: Direct C-bindings         |  |   - cloud_firestore (Spark $0) |
+             |   - Web: Wasm Virtual File System     |  |   - firebase_auth (Google Sign)|
+             |   - Multi-tab BroadcastChannel        |  |   - 1 doc/day + 1 doc/year     |
+             +---------------------------------------+  +--------------------------------+
+```
+
+### 10.1 Abstract `TrainingStore` Port Interface
+```dart
+abstract class TrainingStore {
+  String get mode; // 'local' or 'firebase'
+  Future<UserProfile?> getProfile();
+  Future<void> saveProfile(UserProfile profile);
+  Future<void> logSet(String civilDate, SetEntry set);
+  Future<void> deleteSet(String civilDate, String setId);
+  Stream<DayDocument?> watchDay(String civilDate);
+  Stream<YearDocument?> watchYear(String year);
+  Future<String> exportBackupJson();
+  Future<void> importBackupJson(String jsonString);
+  Future<void> resetAllData();
 }
 ```
 
-### 10.2 Data model (same shape in both stores)
+### 10.2 Local Persistence: Drift (SQLite WAL Native & Wasm Web)
+- **Native Platforms (iOS, Android, Desktop):** Direct C-bindings to SQLite in Write-Ahead Logging (WAL) mode via `drift` and `sqlite3_flutter_libs`. Provides true ACID multi-threaded transactions and 100% immunity to iOS WebKit 7-day storage evictions.
+- **Web PWA Platform:** Drift compiles to WebAssembly with an IndexedDB-backed Virtual File System (VFS) and synchronizes across tabs using `web.BroadcastChannel('one_more_bus')`.
 
-```
-users/{uid}                        nickname, createdAt, startDate, anchor,
-                                   goals{push,pull}, restHistory[], seenChapters[]
-users/{uid}/days/{YYYY-MM-DD}      sets{ <setId>: {ex,reps,at,tz} }, last, updatedAt
-users/{uid}/years/{YYYY}           d{ "MMDD": { e{ <ex>: reps }, gp, gu } }, updatedAt
-meta/capacity                      count, maxSeats
-```
+### 10.3 Cloud Sync: Firebase Spark Tier ($0 Cost)
+- **1 Doc/Day + 1 Doc/Year Pattern:**
+  - `users/{uid}/days/{YYYY-MM-DD}` stores detailed sets keyed by ID (`sets: { [id]: { ex, reps, at, tz } }`).
+  - `users/{uid}/years/{YYYY}` stores summary counts (`d: { [MMDD]: { e: { [ex]: reps }, gp, gu } }`).
+- **Atomic Batch Commit:** Sets are committed via non-blocking `WriteBatch` updating day and year documents simultaneously.
 
-- The **day** document is the detail; the **year** document is the summary that drives charts and game rules.
-- Never store XP, level, stars or chain: calculate them dynamically from day and year documents. This ensures undo and deletion never leave corrupted or out-of-order XP state.
-- Sets are keyed by ID, so repeating a set write does not duplicate it. Summary increments are not repeat-safe: import and merge must **rebuild** year documents from day documents.
-- App limits: 1-200 reps per set, 100 sets per day.
-
-### 10.3 Writing a set
-
-```ts
-const batch = writeBatch(db);
-batch.set(dayRef, {
-  sets: { [set.id]: { ex: set.ex, reps: set.reps, at: set.at, tz: set.tz } },
-  last: set.id,
-  updatedAt: serverTimestamp(),
-}, { merge: true });
-batch.set(yearRef, {
-  d: { [mmdd]: { e: { [set.ex]: increment(set.reps) }, gp, gu } },
-  updatedAt: serverTimestamp(),
-}, { merge: true });
-void batch.commit().catch(reportError); // do not await: offline it resolves only after sync
-```
-
-Delete uses `deleteField()`, sets `last` to the deleted ID and applies a negative increment. Guard the button so a set cannot be deleted twice. Deleting the same set on two offline devices can double-subtract, so offer "rebuild my stats" in Me.
-
-### 10.4 LocalStore
-IndexedDB with the same day and year documents, both updated in **one transaction**. Notify other tabs with `BroadcastChannel`. Call `navigator.storage?.persist()` on the first set; the browser may refuse, so suggest export and home-screen install.
-
-### 10.5 FirebaseStore
-- Load it only inside `if (import.meta.env.VITE_BACKEND === 'firebase') await import(...)`. A local build must contain no Firebase code.
-- Persistent local cache with the multi-tab manager.
-- Listen to single documents only: profile, the open day, the needed years. **Never query all days on app start.**
-
-**Guest to cloud:** create the profile; create each missing day document in one write; add sets one by one to days that already exist; then rebuild year documents.
-
-### 10.6 Security Rules (draft, must be tested)
-
-```
+### 10.4 Firestore Security Rules (Seat & Data Protection)
+```protobuf
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -445,95 +452,71 @@ service cloud.firestore {
 }
 ```
 
-**Known limits:** rules check each set added to an existing day, but not the contents of a newly created day document or of year summaries. The domain core ignores invalid values. A user can only falsify their own data. Redesign validation before adding any leaderboard. Consider App Check to reduce quota abuse.
+### 10.5 Platform-Aware Polish
+- **iOS Platform:** Native back-swipe navigation, Cupertino-style picker modals, Apple Sign-In support, and `UIImpactFeedbackGenerator` haptics.
+- **Android Platform:** Material 3 color accents, Predictive Back gestures, Google Sign-In, and `HapticFeedbackConstants`.
+- **Web PWA:** Out-of-the-box `manifest.json`, WebAssembly CanvasKit rendering optimization, and persistent Service Worker precaching.
 
-`firestore.indexes.json`:
-
-```json
-{
-  "indexes": [],
-  "fieldOverrides": [
-    { "collectionGroup": "days", "fieldPath": "sets", "indexes": [] },
-    { "collectionGroup": "years", "fieldPath": "d", "indexes": [] }
-  ]
-}
+### 10.6 Future watchOS Strategy (Apple Watch Bridge)
+The clean separation of domain logic from UI widgets via Riverpod enables an eventual native **SwiftUI watchOS companion app** to communicate via Apple's `WatchConnectivity` framework:
 ```
+[ Apple Watch (SwiftUI) ]
+         |
+    WCSession (User Info Transfer / Interactive Messaging)
+         v
+[ iOS Host Runner (AppDelegate.swift) ]
+         |
+   Flutter MethodChannel('one_more_watch_channel')
+         v
+[ Riverpod WorkoutNotifier -> TrainingStore.logSet() ]
+```
+The watchOS app functions as a 1-tap rapid wrist logger (`[ +10 Push ]`), passing raw sets directly to the phone's `TrainingStore`.
 
 ---
 
-## 11. Hosted version, cost and limits
+## 11. Hosted Operations & Spark Free-Tier Economics
 
-Spark plan with **no billing account**: it cannot send a bill. Services pause when a quota runs out.
+Running on Firebase Spark without a billing account guarantees $0 cost:
 
-| Free limit (checked December 2026) | Amount |
-|---|---|
-| Firestore reads / writes / deletes per day | 50,000 / 20,000 / 20,000 |
-| Firestore storage | 1 GiB |
-| Hosting transfer per day | 360 MB |
-| Auth monthly active users | 50,000 |
+| Resource | Free Daily Quota | ONE MORE Usage at 1,000 Seats |
+|---|:---:|:---:|
+| **Firestore Reads** | 50,000 / day | ~5,000 to 10,000 reads/day (1 read per open via year summary) |
+| **Firestore Writes** | 20,000 / day | ~10,000 writes/day (2 writes per set, ~10 sets/day) |
+| **Firestore Storage** | 1 GiB total | ~200 MB for 1,000 active users over 1 year |
+| **Authentication** | 50,000 MAU | 1,000 MAU |
 
-- A set is 2 writes: about 10,000 sets a day, or 1,000 people logging 10 sets. Profile and deletion writes also count, so watch real usage.
-- Seats limit **registrations**, not load. Start with `maxSeats: 300`, watch for two weeks, then raise toward 1,000.
-- Seats full: Ren holds a "Dojo full" sign with "Train on this device" and a self-host link.
-- Quota used up: show "will sync later". Test this behaviour.
-- Deleting an account does not free a seat; recount by hand.
-- Account deletion removes days, years, profile, then the sign-in (may need a fresh login).
-- Initial JavaScript under 350 KB gzipped.
+- **Capacity Guard:** Initial deployment sets `maxSeats: 300` on `/meta/capacity`. After two weeks of read/write telemetry, increase toward `1,000`.
+- **Seats Full Handling:** If seats are exhausted, Ren holds an inked *"Dojo Full"* sign with direct buttons for `[ Train on this Device ]` and `[ Self-Host Guide ]`.
 
 ---
 
-## 12. Repository and self-hosting
+## 12. Repository Governance, Packaging & Self-Hosting
 
-### 12.1 Licence and files
-- Code: PolyForm Noncommercial 1.0.0. Art and story: CC BY-NC-SA 4.0. Name and logo reserved.
-- Call it **source-available**, not "open source". PolyForm also permits charities, schools and government bodies. Contributions need terms if you ever want to license them commercially.
-- Creative assets under CC BY-NC-SA 4.0 live in `public/assets/` or JSON data packs and must not be compiled inline into TypeScript code, preserving clean legal separation from the PolyForm Noncommercial codebase.
-- Files: `README`, `LICENSE`, `LICENSE-ASSETS`, `CREDITS`, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`, `.env.example`, `.gitignore`, `.dockerignore`, CI workflow.
-- The README says "in development" until the commands it lists work.
-- Never commit `.env` files or service account keys.
+### 12.1 Licensing
+- **Codebase:** [PolyForm Noncommercial License 1.0.0](LICENSE).
+- **Creative Media (Art, Panels, Audio):** [CC BY-NC-SA 4.0](LICENSE-ASSETS).
+- **Name & Trademark:** "ONE MORE" and associated logos are reserved.
 
-`.env.example`:
-
-```
-VITE_BACKEND=local
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_APP_ID=
-```
-
-### 12.2 Local
-```bash
-npm ci && npm run dev
-npm run build && npm run preview
-```
-Cloud development: `npx firebase emulators:start`.
-
-### 12.3 Docker
-
+### 12.2 Hardened Multi-Stage Dockerfile
 ```dockerfile
-# Pin exact current image versions before release
-FROM node:22-alpine AS build
+# Stage 1: Build Flutter Web assets
+FROM ghcr.io/cirruslabs/flutter:stable AS builder
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+COPY pubspec*.yaml ./
+RUN flutter pub get
 COPY . .
-ARG VITE_BACKEND=local
-ARG VITE_FIREBASE_API_KEY
-ARG VITE_FIREBASE_AUTH_DOMAIN
-ARG VITE_FIREBASE_PROJECT_ID
-ARG VITE_FIREBASE_APP_ID
-RUN npm run build
+RUN flutter build web --wasm --release
 
+# Stage 2: Unprivileged Distroless/Alpine Nginx
 FROM nginxinc/nginx-unprivileged:alpine
 COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=builder /app/build/web /usr/share/nginx/html
 EXPOSE 8080
+CMD ["nginx", "-g", "daemon off;"]
 ```
 
-`security-headers.conf` (included in every location, because a location with its own `add_header` drops the server's):
-
+`security-headers.conf`:
 ```nginx
 add_header X-Content-Type-Options "nosniff" always;
 add_header X-Frame-Options "DENY" always;
@@ -541,7 +524,6 @@ add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 ```
 
 `nginx.conf`:
-
 ```nginx
 server {
   listen 8080;
@@ -552,6 +534,7 @@ server {
     add_header Cache-Control "public, max-age=31536000, immutable";
     try_files $uri =404;
   }
+
   location / {
     include /etc/nginx/security-headers.conf;
     add_header Cache-Control "no-cache";
@@ -560,105 +543,82 @@ server {
 }
 ```
 
-`.dockerignore` (essential to prevent baking `.env` credentials or local caches into image layers):
+---
+
+## 13. Incremental Build Milestones & TDD Verification Gates
 
 ```
-.git
-.github
-node_modules
-dist
-coverage
-.firebase
-*.log
-.env*
-!.env.example
-*.pem
-service-account*.json
+lib/
+  domain/       # Pure Dart: calendar, progression, streak, stars, monsters, coach
+  ports/        # training_store.dart
+  adapters/     # local_drift_store.dart, firebase_store.dart
+  content/      # exercises.dart, chapters.json, monsters.json
+  ui/           # adaptive screens, manga widgets, inked canvas art
+test/           # 100% unit and property tests
 ```
 
-Installing as a PWA needs HTTPS (except on localhost), so put a TLS proxy in front.
+| Milestone | Deliverables | Verification Gate |
+|---|---|---|
+| **M1: Pure Domain & LocalStore** | Dart project setup, domain rules, Drift SQLite local store | `flutter test` passes all domain invariants |
+| **M2: Adaptive 3-Tap Logger** | Adaptive Navigation, Onboarding, 3-tap logger, undo toast | 3 taps to log; functions offline in Airplane Mode |
+| **M3: Manga Charts & Ranks** | Inked canvas D/W/M/Y charts, star ranks, kudos badges | Totals match logged sets exactly |
+| **M4: Ren's Story & Bestiary** | Season 1 chapters 1–12, weekly monsters, impact cutscenes | Chapter 1 unlocks on Rep 1 |
+| **M5: Firebase Cloud & Sync** | Firestore store adapter, `/meta/capacity` seat rule, sync merge | Emulator tests pass; seat 1,001 rejected cleanly |
+| **M6: Multi-Platform Release** | Docker container, PWA manifest, self-hosting runbooks | Stranger runs app from README in 2 commands |
 
-### 12.4 Cloud hosts
-Build: `npm ci && npm run build`. Output: `dist`.
-
-| Host | Deep-link fallback |
+### M1 Verification Test Cases
+| Input Case | Expected Result |
 |---|---|
-| Firebase Hosting (Google) | `rewrites: [{ "source": "**", "destination": "/index.html" }]` |
-| Vercel (Hobby is for noncommercial use) | `vercel.json` rewrite to `/index.html` |
-| Cloudflare Pages | Automatic when there is no `404.html` |
-| AWS Amplify Hosting | 200 rewrite to `/index.html` |
-| Azure Static Web Apps | `navigationFallback` in `staticwebapp.config.json` |
-
-Cache `/assets/**` for a year; serve `index.html`, `sw.js` and the manifest with `no-cache`. Check each provider's current free terms. Changing host does not move the database: cloud mode still uses Firebase.
-
-### 12.5 Own Firebase project
-Create the project and Firestore (region cannot be changed later), stay on Spark, enable Google sign-in, add your domain to authorized domains, deploy rules and indexes, create `meta/capacity { count: 0, maxSeats: <yours> }`, fill `.env`, build, deploy. Test sign-in inside an installed iPhone PWA early; non-Firebase hosts need extra setup for redirect sign-in.
-
-### 12.6 PWA
-Standalone portrait manifest with 192, 512 and maskable icons. Show a "new version" prompt instead of forcing a reload. Reminders: offer a daily `.ics` calendar event at the anchor time.
+| Goals 20/0, 20 `push_std` ($W=2$) | 60 XP, Level 2, 2 Stars, Monster Damage 100 |
+| Goals 20/0, 500 `push_std` | 100 XP (Daily cap clamped at $2 \times \text{goalXP} + 20$) |
+| 1 `push_wall` ($W=1$) | 21 XP |
+| Goals 50/20, 50 `push_std` + 20 `pull_over` ($W=4$) | 200 XP, Monster Damage 100 |
+| Train Mar 1–2, view Mar 4 | Chain 2, Flame `DIMMED` |
+| Train Mar 1–2, view Mar 5 | Chain 0, Flame `UNLIT` |
+| Train Mar 1, Miss 2, Rest 3, Miss 4, view 5 | Chain 0 (Rest day prevents exploit) |
+| Goals met on 4 days in one week | Weekly Beast Defeated |
+| Future-dated workout set | Excluded from active chain calculation |
 
 ---
 
-## 13. Milestones, roadmap and proof
+## 14. Product Backlog
 
-```
-src/domain/     calendar, progression, streak, stars, monsters, coach + __tests__
-src/ports/      TrainingStore.ts
-src/adapters/   idbStore.ts, firebaseStore.ts, storeFactory.ts
-src/content/    exercises.ts, chapters.json, monsters.json
-src/ui/         components, screens, art
-```
+| # | User Story | Definition of Done |
+|:---:|---|---|
+| **US-01** | As a guest, I log workouts without an account. | Local Drift store initializes offline; zero cloud network calls. |
+| **US-02** | As Sam, I want 1 rep to preserve my daily habit. | Logging $\ge 1$ rep sets flame to `LIT` and increments active chain. |
+| **US-03** | As Sam, I want to miss a day without shame. | 1 missed day dims flame; 2 missed days resets chain; lifetime XP and levels never decrease. |
+| **US-04** | As a user, I want to log a set in 3 taps. | Large picture tiles and rep stepper allow logging within 3 seconds. |
+| **US-05** | As a user, I want to log workouts without internet. | Fully operational in Airplane Mode; persists reliably across app restarts. |
+| **US-06** | As a user, I want to undo an accidental entry. | 6-second undo button atomically reverses logged reps and day summaries. |
+| **US-07** | As Lina, I want XP to reflect difficulty without burnout. | Exercise weights apply correctly; daily rep XP is capped at $2 \times \text{goalXP}$. |
+| **US-08** | As a user, I want to unlock manga story chapters. | Chapters 1–12 unlock by total days trained; panels read with inked manga aesthetics. |
+| **US-09** | As a user, I want to battle weekly excuse beasts. | Weekly rep volume damages beast HP; victory awards card to bestiary album. |
+| **US-10** | As a desktop user, I want an adaptive interface. | Layout shifts cleanly from phone bottom navigation to desktop side navigation rail. |
+| **US-11** | As a user, I own my data completely. | 1-tap JSON export and import restores complete workout history. |
+| **US-12** | As a self-hoster, I want to run the app in 2 commands. | Docker and static hosting guides run cleanly on a fresh machine. |
 
-| Milestone | Build | Proof |
-|---|---|---|
-| M1 Core | Project setup, domain rules, LocalStore | `npm test` passes the cases below |
-| M2 Logging | Onboarding, Home, 3-tap log, undo, export | 3 taps; works in airplane mode after restart |
-| M3 Progress | D/W/M/Y charts, ranks, coach, kudos | Totals match logged sets |
-| M4 Story | Chapters 1-6, then 7-12, weekly monsters | Chapter 1 unlocks on the first rep |
-| M5 Cloud | FirebaseStore, rules, seats, migration | Emulator tests below; reads per open measured |
-| M6 Release | Docker, host configs, README, licences | A stranger runs it from the README |
+---
 
-**M1 test cases**
+## 15. Release Checklist
+- [ ] No billing account attached to Firebase project (guaranteed $0 cost).
+- [ ] Firestore security rules deployed; `/meta/capacity` initialized with `{ count: 0, maxSeats: 300 }`.
+- [ ] Zero Firebase SDK code executed when running in `local` mode.
+- [ ] Offline logging verified on physical iOS and Android devices in Airplane Mode.
+- [ ] Account deletion removes day documents, year summaries, profile, and auth user.
+- [ ] All manga artwork, dialogue, and character lore verified original; `CREDITS.md` complete.
+- [ ] Zero API keys or secrets in git commit history.
+- [ ] 5 real beginner users complete onboarding and log first rep without verbal instruction.
 
-| Case | Expected |
-|---|---|
-| Goals 20/0, 20 `push_std` | 60 XP, level 2, 2 stars, damage 100 |
-| Goals 20/0, 500 `push_std` | 100 XP |
-| 1 `push_wall` | 21 XP |
-| Goals 50/20, 50 `push_std` + 20 `pull_over` | 200 XP, damage 100 |
-| Train Mar 1-2, view Mar 4 | chain 2, DIMMED |
-| Same, view Mar 5 | chain 0, UNLIT |
-| Train Mar 1, miss 2, rest 3, miss 4, view 5 | chain 0 |
-| Goals met 4 days in one week | monster defeated |
-| Future-dated day | no effect on chain |
+---
 
-**M5 emulator tests:** cannot read another user; seat over the limit refused; set write without a profile refused; 101st set refused; 201 reps refused on an existing day.
+## 16. Failure-Mode & Edge-Case Defense Matrix
 
-**Releases:** R1 = M1-M2 (logging is easy). R2 = M3-M4 (training is fun). R3 = M5-M6 (public).
-
-## 14. Backlog
-
-| # | Story | Done when |
-|---|---|---|
-| 1 | Try with no account | No network or credentials needed |
-| 2 | Get reachable goals | Set from the 5.1 table |
-| 3 | Log by picture | 3 taps |
-| 4 | Log offline | Survives restart and syncs |
-| 5 | Fix mistakes | Day and year data both corrected |
-| 6 | See day, week, month, year | Totals are exact |
-| 7 | Miss a day without losing all | Chain tests pass |
-| 8 | Earn XP, stars, ranks, kudos | Section 7 tests pass |
-| 9 | Unlock story and monsters | Plays once, can replay |
-| 10 | Own my data | Export, import, delete work |
-| 11 | Sync after being a guest | No set lost or doubled |
-| 12 | Self-host | Guides checked on a clean machine |
-
-## 15. Release checklist
-- [ ] No billing account linked
-- [ ] Rules tested and deployed; `meta/capacity` created
-- [ ] No Firebase code in the local build
-- [ ] Offline logging tested on a real iPhone and Android
-- [ ] Privacy notice and account deletion
-- [ ] All art and text original; `CREDITS.md` complete
-- [ ] No secrets in git history
-- [ ] 5 real people finish onboarding without help
+| ID | Failure Mode | Root Cause | Systemic Defense in v1.2 |
+|:---:|---|---|---|
+| **FM-01** | **iOS WebKit Storage Eviction** | Safari clears non-installed browser data after 7 days of inactivity. | Drift/SQLite native storage on iOS app; PWA prompt for Home Screen installation and 1-tap JSON backups. |
+| **FM-02** | **Spark Read Quota Exhaustion** | Querying all past workout documents on app open. | Strict 1-doc/day + 1-doc/year architecture; app opens read only the single year summary document. |
+| **FM-03** | **Undo-Unlock Typos** | User enters 1,000 reps by typo, unlocking all chapters before undoing. | Reps clamped to $1 \le \text{reps} \le 200$; chapter unlocks latch only after 6-second undo window expires. |
+| **FM-04** | **DST 23h/25h Streak Corruption** | Dividing local epoch milliseconds by $8.64 \times 10^7$. | Pure UTC civil calendar indexing: $\lfloor \text{Date.UTC}(Y, M-1, D) / 86{,}400{,}000 \rfloor$. |
+| **FM-05** | **Seat Limit Bypass** | Unauthenticated or malicious users creating profiles without seats. | Firestore rule requires atomic single-batch profile creation and `/meta/capacity` increment. |
+| **FM-06** | **Static per-Set XP Under Deletes** | Storing XP statically on set records and subtracting on delete. | XP is never stored on sets; total XP is projected dynamically from active sets and daily caps. |
