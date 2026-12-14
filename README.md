@@ -1,14 +1,16 @@
 # 🥋 ONE MORE
 
-> *A manga-style push-up and pull-up PWA where small, repeated effort becomes a superpower. Source-available, free for noncommercial use, self-hostable.*
+> *A manga-style push-up and pull-up app, built with Flutter, where small, repeated effort becomes a superpower. Source-available, free for noncommercial use, self-hostable.*
 
-[![Status: In Development](https://img.shields.io/badge/Status-In_Development_(Spec_v1.1_Review)-orange.svg)](#)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/Code_License-PolyForm_Noncommercial-blue.svg)](LICENSE)
+[![Status: GO for M1](https://img.shields.io/badge/Status-Spec_v1.3_(GO_for_M1)-brightgreen.svg)](#)
+[![Code License: PolyForm Noncommercial](https://img.shields.io/badge/Code_License-PolyForm_Noncommercial-blue.svg)](LICENSE)
 [![Assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/Assets_License-CC_BY--NC--SA_4.0-lightgrey.svg)](LICENSE-ASSETS)
-[![PWA Ready](https://img.shields.io/badge/PWA-Offline_First-success.svg)](#)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-blue.svg)](#)
+[![Flutter](https://img.shields.io/badge/Flutter-Multi--Platform-02569B?logo=flutter)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart)](https://dart.dev)
 
-> 🚧 **Work in Progress**: This repository is currently in the active specification review and pre-code phase. Core application scaffolding begins in Milestone 1.
+> 📖 **Authoritative Specification:** [`ONE_MORE_product_spec.md`](./ONE_MORE_product_spec.md) (**v1.3** — Single Source of Truth).  
+> 🏛️ **Architecture Blueprint:** [Executive Summary Artifact](file:///C:/Users/rouca/.gemini/antigravity/brain/9d25a904-9877-4a5c-92cf-bb6a02d85cc3/ONE_MORE_v1_spec_summary.md).  
+> 🔍 **Audits History:** [`docs/audits/`](./docs/audits/README.md) (Latest: `2026-12-14` deep audit).
 
 ---
 
@@ -27,82 +29,64 @@ Anyone can build real physical capability through daily discipline. Most fitness
 ## ✨ Features
 
 - ⚡ **Lightning Fast Logging**: Returning athletes log a completed set in **3 taps or fewer**; first rep logged in under 90 seconds from install.
-- 📱 **Installable Offline-First PWA**: Trains with you in the park, on a rooftop, or deep underground. Local changes queue instantly and sync seamlessly when reconnected.
+- 📱 **Multi-Platform Native Experience**: 95%+ shared codebase across Web PWA, Android, iOS, and Desktop powered by Dart & Flutter.
 - 📖 **Original Story Progression**: Follow Ren's journey from an exhausted rooftop beginner in Greyhollow to elite mastery across illustrated manga panels.
 - 🛡️ **Dual-Mode Architecture**:
-  - `local`: 100% offline and browser-contained via IndexedDB. Zero cloud account, zero tracking.
-  - `firebase`: Multi-device sync powered strictly by Firebase's free Spark plan with a fixed public capacity guard.
-- 🧪 **Pure Deterministic Game Logic**: Progression math, streaks, and XP formulas reside in decoupled, test-driven TypeScript libraries.
+  - `local`: 100% offline and device-contained via Drift SQLite (WAL mode on native; Wasm on web). Zero cloud account, zero tracking.
+  - `firebase`: Multi-device sync powered strictly by Firebase's free Spark plan ($0/month) with a 1,000-seat capacity guard.
+- 🧪 **Pure Deterministic Game Core**: `packages/domain/` is a pure Dart package with zero Flutter/Firebase dependencies, enforcing safe integer arithmetic and DST-safe UTC calendar indexing.
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-* [Node.js](https://nodejs.org/) v20+ or v22 LTS
-* `npm` v10+
+* [Flutter SDK](https://docs.flutter.dev/get-started/install) (stable channel)
+* [Dart SDK](https://dart.dev) 3.x+
 
-### Local Setup
+### Local Development
 ```bash
 # 1. Clone the repository
 git clone https://github.com/aroucadi/one-more.git
 cd one-more
 
-# 2. Install dependencies
-npm ci
+# 2. Get packages
+flutter pub get
 
-# 3. Start local development (Runs in 'local' guest mode by default)
-npm run dev
+# 3. Run pure domain unit tests
+cd packages/domain
+dart test
+cd ../..
 
-# 4. Open in browser
-# http://localhost:5173
+# 4. Start local development (runs in 'local' guest mode by default)
+flutter run -d chrome    # or an Android, iOS, or desktop device
 ```
 
 ---
 
 ## 🛠️ Self-Hosting Guide
 
-ONE MORE is engineered to run anywhere static files can be served.
+ONE MORE is engineered to run anywhere static files or Flutter apps can be served.
 
-### Mode Selection
-Configure `.env` prior to building:
+### Environment Configuration
+Copy `env.example.json` to `env.json`:
 
-```env
-# Mode: 'local' (static guest mode) or 'firebase' (cross-device sync)
-VITE_BACKEND=local
-
-# Firebase credentials (only required if VITE_BACKEND=firebase)
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_APP_ID=
+```json
+{
+  "BACKEND": "local",
+  "FIREBASE_API_KEY": "",
+  "FIREBASE_AUTH_DOMAIN": "",
+  "FIREBASE_PROJECT_ID": "",
+  "FIREBASE_APP_ID": "",
+  "FIREBASE_SENDER_ID": ""
+}
 ```
 
-### Option A: Docker (Self-Hosted VPS / Nginx)
-```dockerfile
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+### Building for Web
+```bash
+flutter build web --release --no-web-resources-cdn --dart-define-from-file=env.json
+npx workbox-cli generateSW workbox-config.js
 ```
-Run behind a reverse proxy providing HTTPS (e.g. Caddy, Traefik, or Nginx with Let's Encrypt).
-
-### Option B: Cloud Hosting
-Build command: `npm ci && npm run build`  
-Publish directory: `dist`
-
-| Provider | Configuration Note |
-|---|---|
-| **Google Firebase Hosting** | Single-page app rewrite in `firebase.json` (`firebase deploy`) |
-| **Vercel** | Single-page rewrite in `vercel.json` |
-| **Cloudflare Pages** | Automated single-page fallback |
-| **AWS Amplify / S3** | 200 rewrite rule to `/index.html` |
 
 ---
 

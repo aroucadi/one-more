@@ -7,8 +7,8 @@ By submitting a pull request, you agree that your code contributions will be lic
 
 ## Development Principles
 1. **Offline & Privacy First**: Core logging and habit tracking must function 100% locally without cloud network requests.
-2. **Dual-Mode Architecture**: Data operations must flow through the abstract Store interface (`local` IndexedDB/localStorage or `firebase` Firestore).
-3. **Pure TypeScript Game Logic**: All game state transitions (XP calculations, streak logic, chapter unlocking) must reside in pure TypeScript functions with unit test coverage.
+2. **Hexagonal Port Architecture**: All persistence must flow through the abstract `TrainingStore` interface (`DriftStore` SQLite WAL / Wasm or `FirestoreStore`).
+3. **Pure Dart Game Logic**: All game state transitions (XP calculations, streak logic, weekly monster damage, chapter unlocking) must reside in `packages/domain/` — a 100% pure Dart package with zero dependencies on Flutter UI, DOM, or Firebase.
 4. **Visual Simplicity**: Manga-aesthetic interfaces where no single action or screen requires a paragraph to understand.
 
 ## Local Setup
@@ -17,18 +17,20 @@ By submitting a pull request, you agree that your code contributions will be lic
 git clone https://github.com/aroucadi/one-more.git
 cd one-more
 
-# Install dependencies
-npm ci
+# Fetch Flutter dependencies
+flutter pub get
 
-# Start local development server (Local mode by default)
-npm run dev
+# Run pure domain unit tests
+cd packages/domain
+dart test
+cd ../..
 
-# Run unit tests
-npm test
+# Start local development
+flutter run -d chrome
 ```
 
 ## Pull Request Guidelines
 - Branch naming: `feature/<name>`, `fix/<name>`, or `docs/<name>`
-- Ensure all tests pass (`npm test`) and lint checks succeed (`npm run lint`).
+- Ensure domain tests pass (`dart test` in `packages/domain/`) and static analysis succeeds (`flutter analyze`).
 - Include test coverage for any new game rules, habit math, or offline storage logic.
 - Keep PRs focused on a single responsibility.
