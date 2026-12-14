@@ -26,6 +26,7 @@
 7. **Progress rule & Undo Invariant:** Time and missed days never lower level, stars, chapters, or lifetime totals. XP, level, stars, and lifetime totals are pure projections over active sets (partitioned by civil day index for daily XP caps), so user-initiated undo or deletion recalculates them cleanly. Story chapters and monster cards latch permanently (as grow-only sets / G-Set CRDTs) once committed after the 6-second undo grace window expires or upon explicit viewing, preventing accidental single-set typos from spoiling story unlocks.
 8. Visual first: no screen needs a paragraph to be understood.
 9. Use current stable Flutter and packages (Riverpod included). Pin the Flutter version and commit `pubspec.lock`.
+10. Section 10.7 is future work. Do not build the Watch port in M1.
 
 ---
 
@@ -45,24 +46,13 @@
 
 ---
 
-## 1A. Strategic Positioning (April Dunford's *Obviously Awesome* Framework)
+## 1A. Strategic Positioning
 
-Positioning is deliberately defining how ONE MORE is the best at something a specific market cares deeply about. Traditional fitness positioning ("a calisthenics workout tracker") fails because prospects evaluate it against entrenched gym utilities (Strong, Freeletics, Hevy) and abandon it when they miss a workout.
-
-### The 5+1 Core Positioning Components
-
-```
-Alternatives -> Unique Attributes -> Value Themes -> Target Market -> Market Category -> Trends
-```
-
-| Component | Strategic Definition for ONE MORE |
-|---|---|
-| **1. Competitive Alternatives** | What customers would use without ONE MORE:<br>1. Heavy calisthenics apps with 45-minute daily expectations (user quits after 4 days from overwhelm).<br>2. Apple Notes / paper spreadsheets (friction too high, abandoned in 1 week).<br>3. Doing nothing / doom-scrolling excuses. |
-| **2. Unique Attributes** | What ONE MORE has that alternatives cannot match:<br>• **Two-Minute Rule:** Exactly 1 rep preserves the habit and counts as showing up.<br>• **Never Miss Twice:** 1 miss dims the flame; zero shaming copy; earned progress never drops.<br>• **Mirror Manga Story:** An original 12-chapter manga story where Ren's training directly mirrors your real-world reps.<br>• **Zero-Friction Access:** Fully functional with no account; zero forced sign-up gates. |
-| **3. Value Themes & Proof** | Benefits enabled by unique attributes:<br>• **Effortless Restartability:** Missed days never trigger punitive streaks or guilt.<br>• **Immediate Micro-Progress:** Instant screentone impact panel and XP on every set.<br>• **Extreme Low Cognitive Friction:** 3 taps from launch to logged set. |
-| **4. Target Market** | **Restarters and Calisthenics Beginners:** Trainees who want upper-body strength (push-ups & pull-ups) but get overwhelmed by complex 60-minute gym routines. |
-| **5. Market Category** | **"A Shōnen Manga Habit Engine for Bodyweight Restarters"** (Positioning against habit builders like Habitica/Duolingo and calisthenics apps like Caliverse, but focused strictly on push/pull compounding). |
-| **6. Relevant Trends** | • Mainstream explosion of shōnen anime / manga aesthetics (One Punch Man, Solo Leveling).<br>• Behavioral psychology shift from intense burst workouts to atomic daily compounding.<br>• Growing fatigue with ad-bloated fitness subscriptions and mandatory cloud accounts. |
+* **Market Category:** "A Shōnen Manga Habit Engine for Bodyweight Restarters."
+* **The Problem:** Trainees get overwhelmed by complex 45-minute gym routines, abandon them after missing days, and face guilt-inducing streaks.
+* **The Solution:** Daily push-up and pull-up habit compounding anchored in the **Two-Minute Rule** (1 rep counts as showing up), **Never Miss Twice** (missing a day dims the flame without guilt; missed days never lower progress, though undo can correct typos), and an unfolding original manga narrative where Ren's training mirrors yours.
+* **Architecture Moat:** Fully functional offline with zero forced sign-up gates, backed by local Drift SQLite storage.
+*(For internal competitive alternative mapping and Dunford positioning matrices, see [docs/notes/positioning-strategy.md](file:///d:/rouca/DVM/workPlace/one_more/docs/notes/positioning-strategy.md).)*
 
 ---
 
@@ -145,7 +135,7 @@ To prevent the dreaded blank white/black screen while Flutter Web downloads its 
   <p class="ink-subtitle">Start with one.</p>
 </div>
 ```
-When Flutter completes its first frame (`FlutterView.render()`), this DOM splash node is removed smoothly with a 300ms fade-out CSS transition.
+When Flutter completes its first frame (listening to the web window event `flutter-first-frame`), this DOM splash node is removed smoothly with a 300ms fade-out CSS transition.
 
 ### 5.2 Home
 
@@ -395,13 +385,13 @@ abstract interface class TrainingStore {
 
 ```
 users/{uid}                        nickname, createdAt, startDate, anchor,
-                                   goals{push,pull}, restHistory[], seenChapters[]
+                                   goals{push,pull}, restHistory[], seenChapters[], earnedCards[]
 users/{uid}/days/{YYYY-MM-DD}      sets{ <setId>: {ex,reps,at,tz} }, last, updatedAt
 users/{uid}/years/{YYYY}           d{ "MMDD": { e{ <ex>: reps }, gp, gu } }, updatedAt
 meta/capacity                      count, maxSeats
 ```
 
-- Drift does not copy this layout: it keeps a `sets` table (`id, date, ex, reps, at, tz`), a `dayGoals` table and a profile, and computes summaries with queries.
+- Drift does not copy this layout: it keeps a `sets` table (`id, date, ex, reps, at, tz`), a `dayGoals` table, and a profile with `seenChapters` and `earnedCards`, and computes summaries with queries.
 - The **day** document is the detail; the **year** document is the summary that drives charts and game rules.
 - Never store XP, level, stars or chain: calculate them.
 - Sets are keyed by ID, so repeating a set write does not duplicate it. Summary increments are not repeat-safe: import and merge must **rebuild** year documents from day documents.
@@ -435,7 +425,7 @@ Delete uses `FieldValue.delete()`, sets `last` to the deleted ID and applies a n
 - Enable the persistent cache (on web it must be switched on, with multi-tab support).
 - Listen to single documents: profile, the open day, the needed years. **Never query all days on app start.**
 
-**Guest to cloud, once:** create the profile; create each missing day document in one write; add sets one by one to existing days; rebuild year documents; wait for server confirmation before marking local data as migrated. Before sign-out, wait for pending writes, then clear the cloud cache.
+**Guest to cloud, once:** create the profile, merging local and cloud `seenChapters` and `earnedCards` (union of sets so unlocks are never lost); create each missing day document in one write; add sets one by one to existing days; rebuild year documents; wait for server confirmation before marking local data as migrated. Before sign-out, wait for pending writes, then clear the cloud cache.
 
 ### 10.6 Security Rules (draft, must be tested)
 
@@ -508,20 +498,17 @@ service cloud.firestore {
 }
 ```
 
-### 10.7 Future Seam Ports (Watch & Store Monetization Abstraction)
+### 10.7 Future Seam Ports (Watch Companion)
 
-To ensure future platform expansions never contaminate `packages/domain/` or force UI rewrites:
+*(Note: Section 10.7 is future work. Do not build Watch ports in M1.)*
 
-1. **Apple Watch Wrist Logger Bridge:**
-   The Riverpod state layer connects to an eventual native watchOS companion via Flutter's `MethodChannel('one_more_watch_channel')`:
-   ```dart
-   abstract interface class WatchBridgePort {
-     Stream<RawWristSet> watchWristLogs();
-     Future<void> syncComplicationData({required int dayPush, required int dayPull});
-   }
-   ```
-2. **Mobile Store Ad Abstraction:**
-   An abstract `AdProvider` interface resides in `lib/ports/ad_provider.dart` with a `NoOpAdProvider` used for Web, Desktop, and v1 builds, leaving clean drop-in seams for Google Mobile Ads if mobile store distribution occurs later.
+To ensure future wearable companion apps never contaminate `packages/domain/` or force UI rewrites, the Riverpod state layer can connect to an eventual native watchOS companion via Flutter's `MethodChannel('one_more_watch_channel')`:
+```dart
+abstract interface class WatchBridgePort {
+  Stream<RawWristSet> watchWristLogs();
+  Future<void> syncComplicationData({required int dayPush, required int dayPull});
+}
+```
 
 ---
 

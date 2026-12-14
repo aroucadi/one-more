@@ -21,7 +21,7 @@ Anyone can build real physical capability through daily discipline. Most fitness
 **ONE MORE** turns bodyweight progression into an unfolding manga narrative:
 * **The Secret is Showing Up**: Inspired by the pure compounding of daily repetition. 1% better every day multiplies into 37x over a year ($1.01^{365} \approx 37.8$).
 * **Two-Minute Rule**: Exactly **1 rep counts as showing up**.
-* **Never Miss Twice**: One missed day dims your training flame; missing two consecutive days resets the active chain, but your earned stars, levels, and story progress **never decrease**.
+* **Never Miss Twice**: One missed day dims your training flame; missing two consecutive days resets the active chain, but time and missed days **never lower your earned level, stars, or story progress** (only your own undo or delete can correct logged sets).
 * **Zero Guilt, Zero Shame**: Rest days are part of the training cycle. No crying mascots, no negative reinforcement.
 
 ---
@@ -36,10 +36,10 @@ Alternatives -> Unique Attributes -> Value Themes -> Target Market -> Market Cat
 |---|---|
 | **Market Category** | **"A Shōnen Manga Habit Engine for Bodyweight Restarters."** |
 | **Competitive Alternatives** | 1. Heavy gym apps with 45-minute daily burdens (user quits after 4 days from overwhelm).<br>2. Apple Notes / paper logs (friction too high).<br>3. Doing nothing / doom-scrolling excuses. |
-| **Unique Attributes** | • **Two-Minute Rule:** Exactly 1 rep preserves the habit and counts as showing up.<br>• **Never Miss Twice:** 1 miss dims the flame; zero guilt copy; earned progress never drops.<br>• **Mirror Manga Story:** An original 12-chapter manga story where Ren's training mirrors your real reps.<br>• **Zero Account Friction:** 100% offline-first via Drift SQLite; no mandatory sign-up gates. |
+| **Unique Attributes** | • **Two-Minute Rule:** Exactly 1 rep preserves the habit and counts as showing up.<br>• **Never Miss Twice:** 1 miss dims the flame; zero guilt copy; missed days never lower earned progress (undo allows correcting typos).<br>• **Mirror Manga Story:** An original 12-chapter manga story where Ren's training mirrors your real reps.<br>• **Zero Account Friction:** 100% offline-first via Drift SQLite; no mandatory sign-up gates. |
 | **Core Value Themes** | **Zero-Guilt Consistency** (shame-free restart), **Visceral Shōnen Dopamine** (screentone impact panels & level progression), and **Extreme Low Friction** (<90s to first rep, 3 taps to log). |
 | **Target Trainees** | Beginners and casual trainees who repeatedly quit traditional fitness trackers. |
-| **Macro Trends** | Mainstream explosion of shōnen discipline aesthetics (*One Punch Man*, *Solo Leveling*) combined with behavioral micro-habit compounding (*Atomic Habits*). |
+| **Macro Trends** | Cultural resonance of manga discipline aesthetics combined with behavioral micro-habit compounding (*Atomic Habits*). |
 
 ---
 
