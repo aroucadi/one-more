@@ -26,6 +26,23 @@ Anyone can build real physical capability through daily discipline. Most fitness
 
 ---
 
+## 🎯 Strategic Positioning (*Obviously Awesome*)
+
+```
+Alternatives -> Unique Attributes -> Value Themes -> Target Market -> Market Category -> Trends
+```
+
+| Component | Strategic Definition for ONE MORE |
+|---|---|
+| **Market Category** | **"A Shōnen Manga Habit Engine for Bodyweight Restarters."** |
+| **Competitive Alternatives** | 1. Heavy gym apps with 45-minute daily burdens (user quits after 4 days from overwhelm).<br>2. Apple Notes / paper logs (friction too high).<br>3. Doing nothing / doom-scrolling excuses. |
+| **Unique Attributes** | • **Two-Minute Rule:** Exactly 1 rep preserves the habit and counts as showing up.<br>• **Never Miss Twice:** 1 miss dims the flame; zero guilt copy; earned progress never drops.<br>• **Mirror Manga Story:** An original 12-chapter manga story where Ren's training mirrors your real reps.<br>• **Zero Account Friction:** 100% offline-first via Drift SQLite; no mandatory sign-up gates. |
+| **Core Value Themes** | **Zero-Guilt Consistency** (shame-free restart), **Visceral Shōnen Dopamine** (screentone impact panels & level progression), and **Extreme Low Friction** (<90s to first rep, 3 taps to log). |
+| **Target Trainees** | Beginners and casual trainees who repeatedly quit traditional fitness trackers. |
+| **Macro Trends** | Mainstream explosion of shōnen discipline aesthetics (*One Punch Man*, *Solo Leveling*) combined with behavioral micro-habit compounding (*Atomic Habits*). |
+
+---
+
 ## ✨ Features
 
 - ⚡ **Lightning Fast Logging**: Returning athletes log a completed set in **3 taps or fewer**; first rep logged in under 90 seconds from install.
@@ -82,7 +99,17 @@ Copy `env.example.json` to `env.json`:
 }
 ```
 
-### Building for Web
+### Option A: Hardened Docker Container (Nginx Unprivileged)
+A production-grade, non-root multi-stage Docker build is provided:
+```bash
+docker build -t one-more:latest \
+  --build-arg BACKEND=local .
+
+docker run -p 8080:8080 one-more:latest
+```
+Access at `http://localhost:8080` (healthcheck at `/healthz`).
+
+### Option B: Static Web Build & Workbox Service Worker
 ```bash
 flutter build web --release --no-web-resources-cdn --dart-define-from-file=env.json
 npx workbox-cli generateSW workbox-config.js
@@ -95,6 +122,7 @@ npx workbox-cli generateSW workbox-config.js
 ### Legal & Intellectual Property
 * **Source-Available**: The codebase is licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)**. Free for personal use, noncommercial study, community fitness groups, charities, and educational institutions.
 * **Creative Assets**: Manga illustrations, story chapters, character lore, and sound designs are licensed under **[CC BY-NC-SA 4.0](LICENSE-ASSETS)**.
+* **Dual-License Annotations**: Defined in machine-readable format via **[`REUSE.toml`](REUSE.toml)**.
 * **Name & Trademark**: "ONE MORE" and associated logos are reserved.
 
 ### Attribution Notice

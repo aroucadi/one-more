@@ -1,18 +1,45 @@
+# Source control & CI
 .git
 .github
-build
-.dart_tool
-*.jks
-key.properties
-service-account*.json
-.firebase
-*.pem
-*.key
-node_modules
-dist
-coverage
+
+# Build outputs & caches
+build/
+.dart_tool/
+dist/
+dist-ssr/
+node_modules/
+coverage/
+.nyc_output/
+
+# Documentation & non-runtime assets (prevents Docker layer cache busting)
+docs/
+*.md
+LICENSE*
+Dockerfile*
+docker-compose*
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.local
 *.log
+
+# Secrets, keys, and credentials
 .env*
 env.json
 !.env.example
 !env.example.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+.firebase/

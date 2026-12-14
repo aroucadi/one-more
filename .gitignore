@@ -7,6 +7,15 @@ build/
 ephemeral/
 *.lock
 
+# Generated code
+*.g.dart
+*.freezed.dart
+
+# Drift / SQLite local databases
+*.db
+*.sqlite
+*.sqlite3*
+
 # Symbol & debug files
 *.symbols
 *.map
@@ -14,6 +23,7 @@ ephemeral/
 # Web & Node tooling
 node_modules/
 dist/
+dist-ssr/
 
 # Android-specific
 **/android/app/debug
@@ -28,6 +38,7 @@ dist/
 *.keystore
 *.jks
 key.properties
+android/key.properties
 
 # iOS / macOS specific
 **/ios/**/GeneratedPluginRegistrant.h
@@ -59,6 +70,8 @@ GoogleService-Info.plist
 firebase_options.dart
 *.pem
 *.key
+*.p12
+*.pfx
 service-account*.json
 
 # Firebase runtime cache and debug logs
@@ -80,3 +93,5 @@ coverage/
 *.sw?
 .DS_Store
 Thumbs.db
+*.local
+*.log

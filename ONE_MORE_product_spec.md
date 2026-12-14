@@ -23,7 +23,7 @@
 4. No Cloud Functions, Cloud Run, Cloud Storage, phone auth or paid APIs.
 5. Offline first: logging, undo and viewing work with no network.
 6. All XP, reps and day indices are integers.
-7. **Progress rule:** time and missed days never lower level, stars, chapters or lifetime totals. The user's own undo or delete can lower totals. A chapter or card already unlocked stays unlocked.
+7. **Progress rule & Undo Invariant:** Time and missed days never lower level, stars, chapters, or lifetime totals. XP, level, stars, and lifetime totals are pure projections over active sets (partitioned by civil day index for daily XP caps), so user-initiated undo or deletion recalculates them cleanly. Story chapters and monster cards latch permanently (as grow-only sets / G-Set CRDTs) once committed after the 6-second undo grace window expires or upon explicit viewing, preventing accidental single-set typos from spoiling story unlocks.
 8. Visual first: no screen needs a paragraph to be understood.
 9. Use current stable Flutter and packages (Riverpod included). Pin the Flutter version and commit `pubspec.lock`.
 

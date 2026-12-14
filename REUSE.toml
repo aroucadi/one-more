@@ -1,0 +1,12 @@
+# REUSE.toml
+version = 1
+
+[[annotations]]
+path = ["packages/**", "lib/**", "test/**", "Dockerfile", "nginx.conf", "firestore.rules", "firestore.indexes.json"]
+SPDX-FileCopyrightText = "aroucadi"
+SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+
+[[annotations]]
+path = ["assets/creative/**"]
+SPDX-FileCopyrightText = "aroucadi"
+SPDX-License-Identifier = "CC-BY-NC-SA-4.0"

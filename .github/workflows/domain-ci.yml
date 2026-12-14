@@ -1,0 +1,34 @@
+name: Domain & Hygiene CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  domain-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Verify Pure Dart Domain Package
+        run: |
+          if [ -d "packages/domain" ]; then
+            cd packages/domain
+            dart pub get
+            dart analyze --fatal-infos
+            dart test -p vm
+          else
+            echo "Pre-code state: packages/domain will be tested once Milestone 1 is scaffolded."
+          fi
+
+  link-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --offline README.md CONTRIBUTING.md docs/audits/README.md
