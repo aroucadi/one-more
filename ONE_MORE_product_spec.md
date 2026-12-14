@@ -200,6 +200,7 @@ Also variant donut, best day, and comparison with your own previous period. Push
 | Pull ID | Name | W | Visual cue |
 |---|---|---|---|
 | `pull_hang` | Dead hang (3 s = 1 rep) | 1 | Hanging, clock |
+| `pull_towel_hang` | Towel hang (2 s = 1 rep) | 2 | Vertical cloth grip |
 | `pull_row` | Australian row | 2 | Body angled under low bar |
 | `pull_band` | Band assisted | 2 | Band under knee |
 | `pull_negative` | Negative | 3 | Down arrow |
@@ -209,6 +210,7 @@ Also variant donut, best day, and comparison with your own previous period. Push
 | `pull_close` | Close grip | 4 | Hands together |
 | `pull_wide` | Wide grip | 5 | Hands far apart |
 | `pull_commando` | Commando | 5 | Body sideways to bar |
+| `pull_towel` | Towel pull-up | 5 | Draped cloth grip |
 | `pull_chest` | Chest to bar | 6 | Chest touches bar |
 | `pull_lsit` | L-sit | 6 | Legs forward |
 | `pull_archer` | Archer | 7 | Pull toward one hand |
