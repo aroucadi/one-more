@@ -3,13 +3,21 @@
 .github
 
 # Build outputs & caches
-build/
-.dart_tool/
+**/build/
+**/.dart_tool/
 dist/
 dist-ssr/
 node_modules/
 coverage/
 .nyc_output/
+
+# Non-web target platforms & tests (reduces Docker build context)
+android/
+ios/
+macos/
+linux/
+windows/
+test/
 
 # Documentation & non-runtime assets (prevents Docker layer cache busting)
 docs/
@@ -31,15 +39,15 @@ Thumbs.db
 env.json
 !.env.example
 !env.example.json
-*.pem
-*.key
-*.p12
-*.pfx
-*.jks
-*.keystore
-key.properties
-service-account*.json
-google-services.json
-GoogleService-Info.plist
-firebase_options.dart
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/key.properties
+**/service-account*.json
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_options.dart
 .firebase/

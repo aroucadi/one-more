@@ -2,15 +2,15 @@
 
 > *A manga-style push-up and pull-up app, built with Flutter, where small, repeated effort becomes a superpower. Source-available, free for noncommercial use, self-hostable.*
 
-[![Status: GO for M1](https://img.shields.io/badge/Status-Spec_v1.3_(GO_for_M1)-brightgreen.svg)](#)
+[![Status: GO for M1](https://img.shields.io/badge/Status-Spec_v1.3_(GO_for_M1)-brightgreen.svg)](./ONE_MORE_product_spec.md)
 [![Code License: PolyForm Noncommercial](https://img.shields.io/badge/Code_License-PolyForm_Noncommercial-blue.svg)](LICENSE)
 [![Assets: CC BY-NC-SA 4.0](https://img.shields.io/badge/Assets_License-CC_BY--NC--SA_4.0-lightgrey.svg)](LICENSE-ASSETS)
 [![Flutter](https://img.shields.io/badge/Flutter-Multi--Platform-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart)](https://dart.dev)
 
 > 📖 **Authoritative Specification:** [`ONE_MORE_product_spec.md`](./ONE_MORE_product_spec.md) (**v1.3** — Single Source of Truth).  
-> 🏛️ **Architecture Blueprint:** [Executive Summary Artifact](file:///C:/Users/rouca/.gemini/antigravity/brain/9d25a904-9877-4a5c-92cf-bb6a02d85cc3/ONE_MORE_v1_spec_summary.md).  
-> 🔍 **Audits History:** [`docs/audits/`](./docs/audits/README.md) (Latest: `2026-12-14` deep audit).
+> 🏛️ **Architecture Blueprint:** [Product & Build Specification v1.3](./ONE_MORE_product_spec.md).  
+> 🔍 **Audits History:** [`docs/audits/`](./docs/audits/README.md) (Latest: `2026-12-17` deep audit).
 
 ---
 

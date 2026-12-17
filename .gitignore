@@ -6,6 +6,7 @@
 build/
 ephemeral/
 *.lock
+!pubspec.lock
 
 # Generated code
 *.g.dart

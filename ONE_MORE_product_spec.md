@@ -52,7 +52,7 @@
 * **The Problem:** Trainees get overwhelmed by complex 45-minute gym routines, abandon them after missing days, and face guilt-inducing streaks.
 * **The Solution:** Daily push-up and pull-up habit compounding anchored in the **Two-Minute Rule** (1 rep counts as showing up), **Never Miss Twice** (missing a day dims the flame without guilt; missed days never lower progress, though undo can correct typos), and an unfolding original manga narrative where Ren's training mirrors yours.
 * **Architecture Moat:** Fully functional offline with zero forced sign-up gates, backed by local Drift SQLite storage.
-*(For internal competitive alternative mapping and Dunford positioning matrices, see [docs/notes/positioning-strategy.md](file:///d:/rouca/DVM/workPlace/one_more/docs/notes/positioning-strategy.md).)*
+*(For internal competitive alternative mapping and Dunford positioning matrices, see [docs/notes/positioning-strategy.md](./docs/notes/positioning-strategy.md).)*
 
 ---
 
@@ -222,7 +222,7 @@ Each tile has an original side-view pose and a top-view hand diagram. Advanced m
 
 ## 7. Game rules (pure Dart functions)
 
-Input is a list of day summaries: `{ date, reps: { exerciseId: count }, goalPush, goalPull }`, plus rest-day history and today's date. Unknown exercise IDs and negative or non-integer counts are ignored. A day is **trained** if any count is above 0.
+Input is a list of day summaries: `{ date, reps: { exerciseId: count }, goalPush, goalPull }`, plus rest-day history and today's date. Unknown exercise IDs and negative or non-integer counts are ignored. Effective goals are clamped (`goalPush >= 1`, `goalPull >= 0`) with maximum 10,000 reps/day to prevent overflow. A day is **trained** if any count is above 0.
 
 ### 7.1 Dates
 A day is the device's local calendar date `YYYY-MM-DD` at log time. Index it with `DateTime.utc(y, m, d).millisecondsSinceEpoch ~/ 86400000`. Dates after today are ignored for chain, weekly monster and unlocks.
@@ -270,8 +270,11 @@ A chapter cutscene plays after the 6-second undo window closes. Once shown, its 
 ### 7.6 Weekly monster (Monday to Sunday)
 
 ```
-dayDamage = floor(100 x (min(push, goalPush) + min(pull, goalPull)) / (goalPush + goalPull))
-monsterHP = 400
+effectiveGP = max(1, goalPush)
+effectiveGL = max(0, goalPull)
+denom       = effectiveGP + effectiveGL
+dayDamage   = denom <= 0 ? 0 : floor(100 x (min(push, effectiveGP) + min(pull, effectiveGL)) / denom)
+monsterHP   = 400
 ```
 
 Meeting your goals on 4 days wins, at any level and with any variant. Use each day's own goals. A win adds the card; otherwise the monster escapes and returns later, with no penalty.
