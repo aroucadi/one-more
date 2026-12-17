@@ -133,6 +133,8 @@ spacing:
 
 This design system blends **High-Contrast / Bold** visual impact with **Tactile** comic-craft sensibilities. Rather than relying on generic fitness gradients or sterile minimalism, the interface is anchored by inked panel framing, subtle halftone screentone textures, and sharp typographic hierarchy. Every interaction feels decisive and physical, evoking the snap of ink on paper and the adrenaline of pushing past fatigue for one more rep.
 
+*(For the full Shōnen storytelling engine, habit psychology, and parasocial game design, see [docs/STAMINA_EXPERIENCE_BIBLE.md](./STAMINA_EXPERIENCE_BIBLE.md).)*
+
 ## Colors
 
 The palette is built for high-contrast dark mode legibility under intense training conditions, pairing deep inked neutrals with electric, action-coded accents.

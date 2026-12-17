@@ -9,6 +9,8 @@
 [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart)](https://dart.dev)
 
 > 📖 **Authoritative Specification:** [`ONE_MORE_product_spec.md`](./ONE_MORE_product_spec.md) (**v1.3** — Single Source of Truth).  
+> 🥋 **Stamina Engine & Manga Bible:** [`docs/STAMINA_EXPERIENCE_BIBLE.md`](./docs/STAMINA_EXPERIENCE_BIBLE.md) (Creative Direction & Habit Psychology).  
+> 🎨 **Design System & UI Benchmark:** [`docs/DESIGN.md`](./docs/DESIGN.md) (Tokens & Flutter Presentation Spec).  
 > 🏛️ **Architecture Blueprint:** [Product & Build Specification v1.3](./ONE_MORE_product_spec.md).  
 > 🔍 **Audits History:** [`docs/audits/`](./docs/audits/README.md) (Latest: `2026-12-17` deep audit).
 
