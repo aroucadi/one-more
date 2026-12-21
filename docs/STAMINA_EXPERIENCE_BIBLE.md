@@ -3,7 +3,7 @@
 > **"Yeah buddy! Lightweight baby! Ain't nothin' to it but to do it!"** — Ronnie Coleman  
 > **"Just one. That counted. Help Ren stand up."** — Greyhollow Chapter 1  
 > **Brand Identity:** Shōnen Manga Habit Engine for Bodyweight Restarters  
-> **Companion Specs:** [`ONE_MORE_product_spec.md`](../ONE_MORE_product_spec.md) | [`docs/DESIGN.md`](./DESIGN.md) | [`docs/notes/positioning-strategy.md`](./notes/positioning-strategy.md)
+> **Companion Specs:** [`ONE_MORE_product_spec.md`](../ONE_MORE_product_spec.md) | [`docs/DESIGN.md`](./DESIGN.md) | [`docs/notes/positioning-strategy.md`](./notes/positioning-strategy.md) | [`docs/art_direction/`](./art_direction/)
 
 ---
 

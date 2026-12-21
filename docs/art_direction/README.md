@@ -1,0 +1,39 @@
+# 🎨 ONE MORE: Nano Banana 3 Art Direction & Brand Architecture
+
+> **Companion System**: Originating from conversation `28dec817-1282-41eb-a67f-2e35f23d115c` (*"Nano Banana 3 Brand System And Prompt Architecture"*).  
+> **Creative Engine**: Google Nano Banana 3 (`gemini-nano-banana-3`)  
+> **Target Product**: *ONE MORE* — Shōnen Manga Habit Engine for Bodyweight Restarters
+
+---
+
+## 📚 Document Index & Production Pipelines
+
+### 1. 🥋 [Hero Key Art Architecture & Art Direction](./ONE_MORE_hero_key_art_direction.md)
+- **Protagonist Lore**: Ren, 28, lean athletic build, visible scapular depression, serratus striations, faded charcoal compression tee, frayed white athletic wrist wraps.
+- **Environment**: Weathered aggregate concrete rooftop of a Shinjuku walk-up at deep violet dusk (`#1A102F`), tungsten amber (`#FFAA00`), and vermilion flame (`#FF4D00`).
+- **Prompt Formula**: 35mm wide-angle prime at f/2.8, low Dutch-angle, authentic tactile sumi-ink tooth, cold-pressed paper texture, negative space in upper-right for typography.
+- **Non-Destructive Iteration Ladder**: Tier A (CMF dusk-to-dawn transition), Tier B (pull-up tower addition), Tier C (pixel-locked hard binary mask for tank top replacement).
+- **Master Asset**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) | [`one_more_bald_hero_split.png`](./one_more_bald_hero_split.png)
+
+### 2. ⚡ [2.5D Parallax Splash & Layered SVG Pipeline](./ONE_MORE_2_5D_splash_and_svg_pipeline.md)
+- **Flutter Web Cold-Start Solution**: Instant interactive 2.5D CSS parallax splash masking CanvasKit/Wasm initial load (`flutter-first-frame`).
+- **4-Layer Scene Decomposition**:
+  - *Layer 0 (Base Depth)*: Inpainted Tokyo skyline plate with twilight gradient and neon signage.
+  - *Layer 1 (Mid-Back Depth)*: Transparent RGBA concrete rooftop deck, puddles, and water tower.
+  - *Layer 2 (Focal Subject)*: Transparent RGBA silhouette of Ren in peak lockout push-up press.
+  - *Layer 3 (Foreground Accent)*: Dynamic flying sumi-ink brush splatters, vapor wisps, and glowing amber embers.
+- **Live SVG Achievement Layering**: Modular `image/svg+xml` posters with live editable `<text>` elements for streaks and daily boss victories.
+
+### 3. 🔥 ["Never Miss Twice" Habit Badge & Merch Cutouts](./ONE_MORE_habit_badge_cutout_stickers.md)
+- **Behavioral Psychology**: The Habit Flame burns bright on normal days, dims to embers on missed days, and roars back on any comeback rep (Two-Minute Rule).
+- **Emblem Formula**: Sumi-e Enso circle + Rising Vermilion Flame (`#FF4D00`/`#FFAA00`) + Athlete pull-up lockout silhouette + Circular tracked sans-serif arc text.
+- **True Alpha Die-Cut Stickers**: RGBA PNG with 4mm white vinyl contour border, zero cast shadows, pure transparent voids.
+- **Physical Merchandise**: Ghost-mannequin studio cutouts for 240 GSM charcoal heavyweight training tees and trainee herringbone wrist wraps.
+
+---
+
+## 🖥️ Interactive Showcase
+- **Visual Studio Showcase**: Open [`one_more_visual_showcase.html`](./one_more_visual_showcase.html) in your browser to test:
+  1. Interactive habit flame state transitions (`ACTIVE`, `EMBER`, `ROARING`, `FROZEN`).
+  2. 2.5D layered parallax perspective slider.
+  3. Official CMF color token swatches and contrast audit.
