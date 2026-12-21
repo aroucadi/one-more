@@ -208,7 +208,7 @@ The visual design benchmark for all Flutter screens is the **Chapter 1 Daily Sta
 ### Key UI Pillars to Implement in Flutter:
 1. **Header & Flame Telemetry:** Top app bar displays the trainee avatar, bold "ONE MORE" brand, and the golden/orange streak flame pill (`14D`).
 2. **Arc & Chapter Card:** Monospace metadata header (`ARC 01 // LIMITER BREAK | DAY 14`) above bold grotesque chapter title.
-3. **Manga Narrative Hero Panel:** Inked panel border with halftone texture, showcasing the serialized training story panel (`PANEL 01 // SHATTER`).
+3. **Manga Narrative Hero Panel:** Inked panel border with halftone texture, showcasing the serialized training story panel (`PANEL 01 // SHATTER`). The canonical hero graphic anchored here is the **Limiter Break Split Panel** ([`assets/one_more_bald_hero_split.png`](../assets/one_more_bald_hero_split.png)), displaying the deadpan chibi 1-push-up tap on the left and the concrete-shattering LIMITER BREAK explosion on the right.
 4. **Target Selector Grid:** High-contrast horizontal pill tabs for quick exercise switching, highlighting the active target in Flame Orange (`#FF7A45`).
 5. **3-Tap Rep Dial Card:** Tabular rep readout with rapid increment buttons (`+1`, `+10`, `+25`), allowing instant logging with zero typing friction.
 6. **Kinetic CTA Button:** Full-width high-impact button with diagonal orange stripes and manga onomatopoeia (`⚡ DOON! LOG STAMINA`) that depresses with a physical tactile 2px offset on tap.

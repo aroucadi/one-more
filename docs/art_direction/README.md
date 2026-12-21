@@ -8,12 +8,14 @@
 
 ## 📚 Document Index & Production Pipelines
 
-### 1. 🥋 [Hero Key Art Architecture & Art Direction](./ONE_MORE_hero_key_art_direction.md)
-- **Protagonist Lore**: Ren, 28, lean athletic build, visible scapular depression, serratus striations, faded charcoal compression tee, frayed white athletic wrist wraps.
-- **Environment**: Weathered aggregate concrete rooftop of a Shinjuku walk-up at deep violet dusk (`#1A102F`), tungsten amber (`#FFAA00`), and vermilion flame (`#FF4D00`).
-- **Prompt Formula**: 35mm wide-angle prime at f/2.8, low Dutch-angle, authentic tactile sumi-ink tooth, cold-pressed paper texture, negative space in upper-right for typography.
-- **Non-Destructive Iteration Ladder**: Tier A (CMF dusk-to-dawn transition), Tier B (pull-up tower addition), Tier C (pixel-locked hard binary mask for tank top replacement).
-- **Master Asset**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) | [`one_more_bald_hero_split.png`](./one_more_bald_hero_split.png)
+### 1. 🏆 [The Champion Hero Key Visual: The Bald Hero Split Panel](./one_more_bald_hero_split.png)
+> **The Definitive Visual Anchor of ONE MORE**: [`one_more_bald_hero_split.png`](./one_more_bald_hero_split.png) (also in [`assets/one_more_bald_hero_split.png`](../../assets/one_more_bald_hero_split.png)).
+- **The Core Duality (Meme & Shōnen Reality)**: Captures the exact psychological soul of the app—the hilarious, relatable contrast between showing up for 1 tiny atomic rep and the internal god-tier feeling of breaking your limiter.
+  - **Left Panel (Atomic Habit Reality)**: Chibi, deadpan Saitama in yellow tee & red gloves sitting cross-legged on a training mat, casually tapping `1 PUSH-UP` on his smartphone (`ポクッ / POKU` sound effect, nervous sweat beads).
+  - **The Split Boundary**: Dynamic, high-voltage jagged black manga lightning slash splitting reality in two.
+  - **Right Panel (The LIMITER BREAK Feeling)**: Berserk, hyper-muscular inked Saitama locking out an earth-shattering push-up, concrete exploding beneath his fists, violent speed lines, and thunderous block typography: **LIMITER BREAK**.
+- **Companion / Atmospheric Lore Variant**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) (Ren on the Shinjuku dusk rooftop).
+- **Architecture & Prompts**: [`ONE_MORE_hero_key_art_direction.md`](./ONE_MORE_hero_key_art_direction.md).
 
 ### 2. ⚡ [2.5D Parallax Splash & Layered SVG Pipeline](./ONE_MORE_2_5D_splash_and_svg_pipeline.md)
 - **Flutter Web Cold-Start Solution**: Instant interactive 2.5D CSS parallax splash masking CanvasKit/Wasm initial load (`flutter-first-frame`).

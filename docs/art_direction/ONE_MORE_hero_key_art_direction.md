@@ -2,26 +2,35 @@
 
 > **Project Target**: *ONE MORE* — A Shōnen Manga Habit Engine for Bodyweight Restarters  
 > **Creative Director**: Nano Banana 3 Principal Designer (`gemini-nano-banana-3`)  
-> **Core Narrative Anchor**: Ren, 28, exhausted yet unyielding on a rain-slicked Tokyo rooftop at dusk: *"Start with one."*  
+> **🏆 Champion Hero Key Visual**: [`one_more_bald_hero_split.png`](./one_more_bald_hero_split.png) — The "1 Push-Up" to "LIMITER BREAK" Split Panel  
+> **Companion Atmospheric Variant**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) — Ren at Violet Dusk  
 > **Source Specification**: [ONE_MORE_product_spec.md](file:///d:/rouca/DVM/workPlace/one_more/ONE_MORE_product_spec.md)
 
 ---
 
-## 1. Executive Visual Thesis & Aesthetic Doctrine
+## 1. Executive Visual Thesis: The "1 Push-Up" Limiter Break Duality
 
-*ONE MORE* bridges the gritty discipline of traditional Japanese manga with the visceral dopamine of modern shōnen habit progression. To serve trainees who have quit sterile fitness apps, the art direction must project **stoic grit over gym bravado**, **tactile materiality over synthetic CGI**, and **relatable struggle over superhuman perfection**.
+*ONE MORE* bridges the gritty discipline of traditional Japanese manga with the visceral dopamine of modern shōnen habit progression. To serve trainees who have quit sterile fitness apps, the art direction is anchored by a singular, genius visual thesis captured in **`one_more_bald_hero_split.png`**:
 
 ```
-Tactile Sumi Ink Lines + Cinematic Dusk Lighting + Halftone Screentones + Zero-Shame Stoicism
++─────────────────────────────────────────┳─────────────────────────────────────────+
+│          ATOMIC HABIT REALITY           ┃          THE LIMITER BREAK FEELING      │
+│                                         ┃                                         │
+│   Chibi deadpan bald trainee            ┃   Shattered ground, veins popping,      │
+│   Sitting cross-legged on mat           ┃   muscles striated, furious glare,      │
+│   Taps phone: "1 PUSH-UP" (ポクッ)      ┃   violent speed lines: "LIMITER BREAK"  │
++─────────────────────────────────────────┻─────────────────────────────────────────+
 ```
+
+This contrast is the psychological heart of *ONE MORE*:
+1. **The Left Panel (Atomic Habit Low Friction)**: Removes intimidation. You don't need a 2-hour gym session. You sit down, log 1 single rep on your phone. Even a deadpan cartoon version of you can do it.
+2. **The Right Panel (Visceral Shōnen Dopamine)**: Validates effort. That 1 rep is treated by the universe not as trivial, but as the ground-shattering activation of your inner titan breaking their limiter.
 
 ```mermaid
 flowchart LR
-    Sumi["Traditional Sumi-e Ink<br/>(Visible brush strokes & tooth)"] --> Blend["Hybrid Inked Canvas"]
-    Tokyo["Shinjuku Dusk Skyline<br/>(Violet dusk, rain reflections)"] --> Blend
-    Optics["Medium-Format 35mm Optics<br/>(f/2.8 shallow focus, realistic depth)"] --> Blend
-    Blend --> Output["Hero Key Art Master (2K Approved)"]
-    Output --> Upscale["Non-Generative 8K Print Master"]
+    Habit["1 Atomic Rep<br/>(Chibi Saitama on phone)"] --> Slash["Jagged Manga Lightning Slash"]
+    Slash --> Limiter["LIMITER BREAK<br/>(Concrete-shattering push-up)"]
+    Limiter --> AppEngine["ONE MORE Habit Loop"]
 ```
 
 ---

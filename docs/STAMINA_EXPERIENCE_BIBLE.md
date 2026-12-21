@@ -20,6 +20,24 @@ When Sam (the Restarter) is exhausted after a 10-hour shift and drops to the car
 
 That single micro-moment transforms a perceived failure into an act of heroic willpower.
 
+### 1.1 The Visual Anchor: The "1 Push-Up" Limiter Break Duality
+
+The ultimate mascot and visual North Star of this psychology is embodied in [`one_more_bald_hero_split.png`](../assets/one_more_bald_hero_split.png):
+
+```
++─────────────────────────────────────────┳─────────────────────────────────────────+
+│       ATOMIC HABIT REALITY (LEFT)       ┃     SHŌNEN TRANSMUTATION (RIGHT)        │
+│                                         ┃                                         │
+│   Casual deadpan Saitama on mat         ┃   Earth-shattering push-up lockout,     │
+│   Tapping "1 PUSH-UP" on phone (ポクッ)  ┃   concrete exploding, veins bulging:    │
+│   Zero friction, 10 seconds, low bar    ┃   "LIMITER BREAK!"                      │
++─────────────────────────────────────────┻─────────────────────────────────────────+
+```
+
+This split panel is the core engine of the app:
+- **Left Side:** Makes starting trivial. 1 push-up. Deadpan, funny, zero intimidation.
+- **Right Side:** Rewards the effort with mythic, raw power. You broke your mental limiter.
+
 ---
 
 ## 2. The Manga Narrative Engine: "Mirroring" as Core Gameplay
