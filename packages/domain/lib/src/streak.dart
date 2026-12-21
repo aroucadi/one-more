@@ -37,29 +37,42 @@ class StreakState {
 /// Invariants:
 /// - Any logs dated strictly after [asOfDate] are ignored.
 /// - If no trained days exist on or before [asOfDate], returns chain: 0, miss: 0, flame: unlit.
-/// - Iterates day by day from the earliest trained day up to [asOfDate]:
-///   1. Trained day: `chain += 1`, `miss = 0`, `flame = FlameState.lit`.
-///   2. Today (`d == asOfDate`) when not yet trained: preserves current state.
-///   3. Planned rest day and not trained: preserves current state.
-///   4. Unplanned missed day (`miss == 0 && chain > 0`): `miss = 1`, `flame = FlameState.dimmed` (chain preserved).
-///   5. Subsequent miss or miss when chain is 0: `chain = 0`, `miss = 0`, `flame = FlameState.unlit`.
+/// - Iterates day by day from the earliest trained day up to [asOfDate].
+/// - If an empty gap between consecutive active days is >= 7 calendar days, the chain
+///   is guaranteed to have reset to 0 (because at most 3 planned rest days can exist in any
+///   7-day period), allowing O(1) fast-forwarding to avoid iteration DoS.
 StreakState evaluateStreak({
   required Map<CivilDate, DayLog> logs,
   required Set<CivilDate> plannedRestDays,
   required CivilDate asOfDate,
 }) {
-  // Find all trained dates on or before asOfDate
-  CivilDate? earliestTrainedDate;
+  // Collect all trained dates on or before asOfDate in sorted order
+  final trainedDates = <CivilDate>[];
   for (final entry in logs.entries) {
     final date = entry.key;
     if (date.compareTo(asOfDate) <= 0 && entry.value.trained) {
-      if (earliestTrainedDate == null || date.compareTo(earliestTrainedDate) < 0) {
-        earliestTrainedDate = date;
-      }
+      trainedDates.add(date);
     }
   }
 
-  if (earliestTrainedDate == null) {
+  if (trainedDates.isEmpty) {
+    return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
+  }
+
+  trainedDates.sort();
+
+  // Find the relevant starting window: if there is any gap of >= 7 days between
+  // consecutive trained dates, any chain prior to that gap was completely extinguished.
+  var startIndex = 0;
+  for (var i = 1; i < trainedDates.length; i++) {
+    if (trainedDates[i - 1].daysBetween(trainedDates[i]) >= 7) {
+      startIndex = i;
+    }
+  }
+
+  // Also check if the gap from the last trained date to asOfDate is >= 7 days.
+  final lastTrained = trainedDates.last;
+  if (lastTrained.daysBetween(asOfDate) >= 7) {
     return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
   }
 
@@ -67,8 +80,8 @@ StreakState evaluateStreak({
   var miss = 0;
   var flame = FlameState.unlit;
 
-  var current = earliestTrainedDate;
-  final totalDays = earliestTrainedDate.daysBetween(asOfDate);
+  var current = trainedDates[startIndex];
+  final totalDays = current.daysBetween(asOfDate);
 
   for (var i = 0; i <= totalDays; i++) {
     final isTrained = logs[current]?.trained ?? false;
@@ -94,7 +107,9 @@ StreakState evaluateStreak({
       flame = FlameState.unlit;
     }
 
-    current = current.addDays(1);
+    if (i < totalDays) {
+      current = current.addDays(1);
+    }
   }
 
   return StreakState(chain: chain, miss: miss, flame: flame);

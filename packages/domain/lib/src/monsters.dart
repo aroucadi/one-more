@@ -12,10 +12,10 @@ class WeeklyMonster {
   ///
   /// Formula:
   /// ```
-  /// effectiveGP = max(1, goalPush)
-  /// effectiveGL = max(0, goalPull)
+  /// effectiveGP = goalPush.clamp(1, maxDailyGoalReps)
+  /// effectiveGL = goalPull.clamp(0, maxDailyGoalReps)
   /// denom = effectiveGP + effectiveGL
-  /// damage = denom <= 0 ? 0 : (100 * (min(pushReps, effectiveGP) + min(pullReps, effectiveGL))) ~/ denom
+  /// damage = denom <= 0 ? 0 : (100 * (clampedPush + clampedPull)) ~/ denom
   /// ```
   static int calculateDayDamage({
     required int pushReps,
@@ -23,30 +23,46 @@ class WeeklyMonster {
     required int goalPush,
     required int goalPull,
   }) {
-    final effectiveGP = max(1, goalPush);
-    final effectiveGL = max(0, goalPull);
+    final effectiveGP = goalPush.clamp(1, maxDailyGoalReps);
+    final effectiveGL = goalPull.clamp(0, maxDailyGoalReps);
     final denom = effectiveGP + effectiveGL;
     if (denom <= 0) return 0;
-    final clampedPush = max(0, min(pushReps, effectiveGP));
-    final clampedPull = max(0, min(pullReps, effectiveGL));
+    final clampedPush = pushReps.clamp(0, effectiveGP);
+    final clampedPull = pullReps.clamp(0, effectiveGL);
     return (100 * (clampedPush + clampedPull)) ~/ denom;
   }
 
-  /// Calculates total damage for a week (Monday to Sunday) up to [asOfDate].
+  /// Calculates total damage for a week (Monday to Sunday) given the week's [monday]
+  /// and the collection of daily [logs].
   ///
-  /// Logs strictly after [asOfDate] or outside the Monday..Sunday window
-  /// containing [weekReferenceDate] are ignored.
+  /// Invariants:
+  /// - [monday] must be an ISO Monday (`monday.weekday == 1`), otherwise throws [ArgumentError].
+  /// - Ignores logs outside the 7-day Monday..Sunday window.
+  /// - Total weekly damage is capped at [maxHp] (400 HP).
   static int calculateWeekDamage({
-    required Map<CivilDate, DayLog> logs,
-    required CivilDate weekReferenceDate,
-    required CivilDate asOfDate,
+    required CivilDate monday,
+    required Iterable<DayLog> logs,
   }) {
-    final monday = weekReferenceDate.addDays(-(weekReferenceDate.weekday - 1));
+    if (monday.weekday != DateTime.monday) {
+      throw ArgumentError.value(
+        monday,
+        'monday',
+        'Reference date must be an ISO Monday (weekday == 1)',
+      );
+    }
+
+    final sunday = monday.addDays(6);
+    final dayLogsByDate = <CivilDate, DayLog>{};
+    for (final log in logs) {
+      if (log.date.compareTo(monday) >= 0 && log.date.compareTo(sunday) <= 0) {
+        dayLogsByDate[log.date] = log;
+      }
+    }
+
     var totalDamage = 0;
     for (var i = 0; i < 7; i++) {
       final d = monday.addDays(i);
-      if (d.compareTo(asOfDate) > 0) continue;
-      final log = logs[d];
+      final log = dayLogsByDate[d];
       if (log == null) continue;
       totalDamage += calculateDayDamage(
         pushReps: log.totalPushReps,
@@ -55,7 +71,8 @@ class WeeklyMonster {
         goalPull: log.goalPull,
       );
     }
-    return totalDamage;
+
+    return min(maxHp, totalDamage);
   }
 
   /// Returns whether a list of daily damages defeats the weekly monster.
