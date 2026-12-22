@@ -1,0 +1,166 @@
+import 'dart:math';
+
+import 'calendar.dart';
+import 'catalogue.dart';
+
+/// Maximum allowed daily goal repetitions to prevent numeric overflow.
+const int maxDailyGoalReps = 10000;
+
+/// Maximum allowed single-set or aggregated repetitions to prevent numeric overflow.
+const int maxSetReps = 10000;
+
+/// Rank tiers representing trainee progression.
+enum Rank { spark, ember, flame, blaze, comet, star }
+
+/// A logged set for a specific exercise and repetition count.
+class WorkoutSet {
+  final String exerciseId;
+  final int count;
+
+  const WorkoutSet({
+    required this.exerciseId,
+    required this.count,
+  });
+}
+
+/// Pure integer square root via Newton-Raphson iteration.
+///
+/// Guaranteed to match `floor(sqrt(n))` without IEEE-754 precision drift
+/// across Dart VM, dart2wasm, and dart2js (Web).
+int isqrt(int n) {
+  if (n <= 0) return 0;
+  if (n < 4) return 1;
+
+  var x0 = n ~/ 2;
+  var x1 = (x0 + n ~/ x0) ~/ 2;
+
+  while (x1 < x0) {
+    x0 = x1;
+    x1 = (x0 + n ~/ x0) ~/ 2;
+  }
+
+  return x0;
+}
+
+/// Calculates trainee level from total XP using the pure-integer formula:
+/// `level = isqrt(totalXP ~/ 50) + 1`
+int calculateLevel(int totalXP) {
+  if (totalXP <= 0) return 1;
+  return isqrt(totalXP ~/ 50) + 1;
+}
+
+/// Calculates trainee rank tier from [level].
+Rank calculateRank(int level) {
+  if (level < 5) return Rank.spark;
+  if (level < 10) return Rank.ember;
+  if (level < 15) return Rank.flame;
+  if (level < 20) return Rank.blaze;
+  if (level < 30) return Rank.comet;
+  return Rank.star;
+}
+
+/// Daily training log containing sets performed and daily goals.
+class DayLog {
+  final CivilDate date;
+  final List<WorkoutSet> sets;
+  final int goalPush;
+  final int goalPull;
+
+  const DayLog({
+    required this.date,
+    required this.sets,
+    required this.goalPush,
+    required this.goalPull,
+  });
+
+  /// Sanitized and clamped push goal: `goalPush.clamp(1, maxDailyGoalReps)`.
+  int get effectiveGoalPush => goalPush.clamp(1, maxDailyGoalReps);
+
+  /// Sanitized and clamped pull goal: `goalPull.clamp(0, maxDailyGoalReps)`.
+  int get effectiveGoalPull => goalPull.clamp(0, maxDailyGoalReps);
+
+  /// Total repetitions completed for push exercises (ignoring unknown IDs and clamped).
+  int get totalPushReps {
+    var total = 0;
+    for (final s in sets) {
+      if (s.count <= 0) continue;
+      final clampedCount = min(s.count, maxSetReps);
+      final ex = exerciseCatalogue[s.exerciseId];
+      if (ex != null && ex.category == ExerciseCategory.push) {
+        total += clampedCount;
+      }
+    }
+    return min(total, maxSetReps);
+  }
+
+  /// Total repetitions completed for pull exercises (ignoring unknown IDs and clamped).
+  int get totalPullReps {
+    var total = 0;
+    for (final s in sets) {
+      if (s.count <= 0) continue;
+      final clampedCount = min(s.count, maxSetReps);
+      final ex = exerciseCatalogue[s.exerciseId];
+      if (ex != null && ex.category == ExerciseCategory.pull) {
+        total += clampedCount;
+      }
+    }
+    return min(total, maxSetReps);
+  }
+
+  /// A day is trained if total valid reps > 0.
+  bool get trained => totalPushReps + totalPullReps > 0;
+
+  /// Set of distinct valid exercise IDs logged with count > 0 on this day.
+  Set<String> get distinctExerciseIds {
+    final result = <String>{};
+    for (final s in sets) {
+      if (s.count > 0 && exerciseCatalogue.containsKey(s.exerciseId)) {
+        result.add(s.exerciseId);
+      }
+    }
+    return result;
+  }
+
+  /// Raw XP earned from repetitions:
+  /// `repXP = sum(min(count, maxSetReps) * catalogue[exerciseId].weight)`
+  int get repXP {
+    var total = 0;
+    for (final s in sets) {
+      if (s.count <= 0) continue;
+      final clampedCount = min(s.count, maxSetReps);
+      final ex = exerciseCatalogue[s.exerciseId];
+      if (ex != null) {
+        total += clampedCount * ex.weight;
+      }
+    }
+    return total;
+  }
+
+  /// Target goal XP:
+  /// `goalXP = effectiveGoalPush * 2 + effectiveGoalPull * 4`
+  int get goalXP => effectiveGoalPush * 2 + effectiveGoalPull * 4;
+
+  /// Daily XP earned:
+  /// - 0 if !trained
+  /// - `min(repXP, 2 * goalXP) + 20` if trained
+  int get dayXP => !trained ? 0 : min(repXP, 2 * goalXP) + 20;
+
+  /// Stars earned for this day:
+  /// - 0 stars: not trained
+  /// - 1 star: trained
+  /// - 2 stars: trained AND both goals met (`totalPushReps >= effectiveGoalPush && totalPullReps >= effectiveGoalPull`)
+  ///   (A goal of 0 for pull is met only when trained == true)
+  /// - 3 stars: 2 stars achieved AND user logged at least 2 distinct exercise IDs
+  int get stars {
+    if (!trained) return 0;
+    final pushGoalMet = totalPushReps >= effectiveGoalPush;
+    final pullGoalMet = totalPullReps >= effectiveGoalPull;
+    if (!pushGoalMet || !pullGoalMet) {
+      return 1;
+    }
+    if (distinctExerciseIds.length >= 2) {
+      return 3;
+    }
+    return 2;
+  }
+}
