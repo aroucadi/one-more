@@ -291,6 +291,12 @@ void main() {
     test('contains all 28 Spec §6 variants (12 push, 16 pull) with exact weights', () {
       expect(exerciseCatalogue.length, equals(28));
 
+      // Spec §6 IDs and Task description canonical IDs
+      expect(exerciseCatalogue.containsKey('push_standard'), isTrue);
+      expect(exerciseCatalogue.containsKey('push_pseudo'), isTrue);
+      expect(exerciseCatalogue.containsKey('pull_chin'), isTrue);
+      expect(exerciseCatalogue.containsKey('pull_standard'), isTrue);
+
       const expectedPush = <String, int>{
         'push_wall': 1,
         'push_knee': 1,

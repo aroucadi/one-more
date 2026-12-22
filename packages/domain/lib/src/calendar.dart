@@ -17,6 +17,9 @@ class CivilDate implements Comparable<CivilDate> {
     _validateGregorian(year, month, day);
   }
 
+  /// Internal constructor for trusted/validated components.
+  const CivilDate._internal(this.year, this.month, this.day);
+
   /// Validates year, month, and day against strict Gregorian rules.
   static void _validateGregorian(int y, int m, int d) {
     if (y < 1970 || y > 9999) {
