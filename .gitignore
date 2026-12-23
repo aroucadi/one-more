@@ -1,4 +1,16 @@
 .dart_tool/
 .packages
-build/
-pubspec.lock
+/build/
+/packages/*/build/
+
+# Local environment & signing secrets (NOTE: pubspec.lock is intentionally tracked per Spec §0.9)
+.env
+.env.*
+env.json
+*.jks
+*.keystore
+*.p8
+*.p12
+key.properties
+google-services.json
+GoogleService-Info.plist

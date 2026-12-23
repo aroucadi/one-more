@@ -5,7 +5,7 @@ import 'progression.dart';
 enum FlameState { lit, dimmed, unlit }
 
 /// Evaluated streak automaton state as of a given civil date.
-class StreakState {
+final class StreakState {
   final int chain;
   final int miss;
   final FlameState flame;
@@ -20,7 +20,6 @@ class StreakState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is StreakState &&
-          runtimeType == other.runtimeType &&
           chain == other.chain &&
           miss == other.miss &&
           flame == other.flame;
@@ -32,59 +31,156 @@ class StreakState {
   String toString() => 'StreakState(chain=$chain, miss=$miss, flame=$flame)';
 }
 
-/// Evaluates the "Never Miss Twice" streak automaton day-by-day up to [asOfDate].
-/// Any logs dated strictly after [asOfDate] are ignored.
+/// Effective-dated rest-day schedule per Spec §5.1 (max 3 ISO weekdays/week)
+/// and §7.5 (updating rest days does not rewrite past weeks).
+final class RestDaySchedule {
+  final CivilDate effectiveFrom;
+  final Set<int> weekdays;
+
+  RestDaySchedule({
+    required this.effectiveFrom,
+    required Iterable<int> weekdays,
+  }) : weekdays = Set.unmodifiable(
+          (weekdays.where((w) => w >= 1 && w <= 7).toList()..sort()).take(3),
+        );
+}
+
+/// Counts planned rest days strictly inside `(from, to)` across an ordered
+/// history of [schedules] in O(|S| + 1) mathematical week arithmetic.
+int _countScheduledRestStrictlyBetween(
+  CivilDate from,
+  CivilDate to,
+  List<RestDaySchedule> sortedSchedules,
+) {
+  if (sortedSchedules.isEmpty || to.dayIndex - from.dayIndex <= 1) return 0;
+  var total = 0;
+  final rangeStart = from.addDays(1);
+  final rangeEnd = to.addDays(-1);
+
+  for (var i = 0; i < sortedSchedules.length; i++) {
+    final sched = sortedSchedules[i];
+    if (sched.weekdays.isEmpty) continue;
+
+    final segStart =
+        sched.effectiveFrom > rangeStart ? sched.effectiveFrom : rangeStart;
+    final segEnd = (i + 1 < sortedSchedules.length)
+        ? _minDate(rangeEnd, sortedSchedules[i + 1].effectiveFrom.addDays(-1))
+        : rangeEnd;
+
+    if (segStart > segEnd) continue;
+
+    final spanDays = segStart.daysBetween(segEnd) + 1;
+    final fullWeeks = spanDays ~/ 7;
+    final remDays = spanDays % 7;
+
+    total += fullWeeks * sched.weekdays.length;
+    final startWeekday = segStart.weekday;
+    for (var d = 0; d < remDays; d++) {
+      final wd = ((startWeekday - 1 + d) % 7) + 1;
+      if (sched.weekdays.contains(wd)) total++;
+    }
+  }
+  return total;
+}
+
+CivilDate _minDate(CivilDate a, CivilDate b) => a <= b ? a : b;
+
+/// Evaluates the "Never Miss Twice" streak automaton up to [asOfDate] in
+/// O(|D| log |D| + |R| log |R|) time, immune to unbounded calendar-span DoS.
 StreakState evaluateStreak({
   required Map<CivilDate, DayLog> logs,
   Set<CivilDate> plannedRestDays = const {},
+  List<RestDaySchedule> restSchedules = const [],
   required CivilDate asOfDate,
+  Map<String, Exercise> catalogue = exerciseCatalogue,
 }) {
-  // Find earliest date <= asOfDate where logs[date]?.trained == true.
-  CivilDate? startDate;
+  final trainedDates = <CivilDate>[];
   for (final entry in logs.entries) {
     final d = entry.key;
-    if (d > asOfDate || entry.value.date > asOfDate) continue;
-    if (entry.value.trained) {
-      if (startDate == null || d < startDate) {
-        startDate = d;
-      }
+    final log = entry.value;
+    if (d != log.date || d > asOfDate) continue;
+    if (log.trainedWith(catalogue)) {
+      trainedDates.add(d);
     }
   }
 
-  if (startDate == null) {
+  if (trainedDates.isEmpty) {
     return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
   }
 
-  var chain = 0;
-  var miss = 0;
-  var flame = FlameState.unlit;
+  trainedDates.sort((a, b) => a.compareTo(b));
+  final startDate = trainedDates.first;
 
-  final totalDays = startDate.daysBetween(asOfDate);
-  for (var i = 0; i <= totalDays; i++) {
-    final d = startDate.addDays(i);
-    final log = logs[d];
-    final isTrained = log != null && log.date <= asOfDate && log.trained;
+  // Deduplicate schedule start dates (latest definition for same effectiveFrom wins).
+  final scheduleByStart = <CivilDate, RestDaySchedule>{};
+  for (final s in restSchedules) {
+    scheduleByStart[s.effectiveFrom] = s;
+  }
+  final sortedSchedules = scheduleByStart.values.toList()
+    ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
 
-    if (isTrained) {
-      // 1. Trained day
-      chain = chain + 1;
-      miss = 0;
-      flame = FlameState.lit;
-    } else if (d == asOfDate) {
-      // 2. Today when not yet trained: preserve current chain, miss, and flame.
-    } else if (plannedRestDays.contains(d)) {
-      // 3. Planned rest day when not trained: preserve current chain, miss, and flame.
-    } else if (miss == 0 && chain > 0) {
-      // 4. Unplanned missed day: dim flame, preserve chain.
-      miss = 1;
-      flame = FlameState.dimmed;
+  bool isScheduledRest(CivilDate d) {
+    RestDaySchedule? active;
+    for (final s in sortedSchedules) {
+      if (s.effectiveFrom <= d) {
+        active = s;
+      } else {
+        break;
+      }
+    }
+    return active != null && active.weekdays.contains(d.weekday);
+  }
+
+  // Keep only explicit rest dates not already covered by restSchedules to avoid double-counting.
+  final explicitRestDays = <CivilDate>[
+    for (final r in plannedRestDays)
+      if (r > startDate && r < asOfDate && !isScheduledRest(r)) r,
+  ]..sort((a, b) => a.compareTo(b));
+
+  var restIdx = 0;
+
+  int countRestStrictlyBetween(CivilDate from, CivilDate to) {
+    while (restIdx < explicitRestDays.length && explicitRestDays[restIdx] <= from) {
+      restIdx++;
+    }
+    var explicitCount = 0;
+    while (restIdx < explicitRestDays.length && explicitRestDays[restIdx] < to) {
+      explicitCount++;
+      restIdx++;
+    }
+    return explicitCount +
+        _countScheduledRestStrictlyBetween(from, to, sortedSchedules);
+  }
+
+  var chain = 1;
+  for (var i = 1; i < trainedDates.length; i++) {
+    final prev = trainedDates[i - 1];
+    final curr = trainedDates[i];
+    final interiorDays = prev.daysBetween(curr) - 1;
+    final restCount = countRestStrictlyBetween(prev, curr);
+    final missedDays = interiorDays - restCount;
+
+    if (missedDays <= 1) {
+      chain += 1;
     } else {
-      // 5. Subsequent miss or miss when chain is 0: reset.
-      chain = 0;
-      miss = 0;
-      flame = FlameState.unlit;
+      chain = 1;
     }
   }
 
-  return StreakState(chain: chain, miss: miss, flame: flame);
+  final lastTrained = trainedDates.last;
+  if (lastTrained == asOfDate) {
+    return StreakState(chain: chain, miss: 0, flame: FlameState.lit);
+  }
+
+  final trailingInteriorDays = lastTrained.daysBetween(asOfDate) - 1;
+  final trailingRestCount = countRestStrictlyBetween(lastTrained, asOfDate);
+  final trailingMissedDays = trailingInteriorDays - trailingRestCount;
+
+  if (trailingMissedDays <= 0) {
+    return StreakState(chain: chain, miss: 0, flame: FlameState.lit);
+  }
+  if (trailingMissedDays == 1) {
+    return StreakState(chain: chain, miss: 1, flame: FlameState.dimmed);
+  }
+  return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
 }

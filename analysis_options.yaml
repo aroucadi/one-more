@@ -7,28 +7,37 @@ analyzer:
 linter:
   rules:
     - always_declare_return_types
-    - annotate_overrides
-    - avoid_dynamic_calls
+    - avoid_double_and_int_checks
     - avoid_empty_else
+    - avoid_js_rounded_ints
     - avoid_print
-    - avoid_returning_null_for_void
-    - avoid_unused_constructor_parameters
+    - avoid_relative_lib_imports
+    - avoid_types_as_parameter_names
     - await_only_futures
+    - camel_case_types
     - cancel_subscriptions
-    - collection_methods_unrelated_type
-    - directives_ordering
-    - empty_catches
+    - close_sinks
+    - constant_identifier_names
+    - control_flow_in_finally
+    - discarded_futures
+    - empty_statements
     - hash_and_equals
+    - iterable_contains_unrelated_type
+    - list_remove_unrelated_type
     - no_duplicate_case_values
+    - non_constant_identifier_names
+    - only_throw_errors
     - prefer_const_constructors
     - prefer_const_declarations
     - prefer_final_fields
     - prefer_final_locals
-    - prefer_single_quotes
-    - unawaited_futures
+    - prefer_is_empty
+    - prefer_is_not_empty
+    - test_types_in_equals
+    - throw_in_finally
+    - unnecessary_brace_in_string_interps
     - unnecessary_const
+    - unnecessary_library_name
     - unnecessary_new
-    - unnecessary_null_in_if_null_operators
-    - unnecessary_overrides
     - unrelated_type_equality_checks
-    - use_super_parameters
+    - valid_regexps

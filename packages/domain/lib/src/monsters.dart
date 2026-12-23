@@ -4,7 +4,7 @@ import 'calendar.dart';
 import 'progression.dart';
 
 /// Weekly monster state evaluated for a Monday-through-Sunday week.
-class WeeklyMonster {
+final class WeeklyMonster {
   static const int maxHp = 400;
 
   final CivilDate weekStart;

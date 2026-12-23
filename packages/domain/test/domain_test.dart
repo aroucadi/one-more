@@ -291,8 +291,8 @@ void main() {
   });
 
   group('Catalogue & Additional Edge Cases', () {
-    test('Exercise catalogue has all 23 variants with correct weights', () {
-      expect(exerciseCatalogue.length, equals(23));
+    test('Exercise catalogue has all 28 variants with correct weights', () {
+      expect(exerciseCatalogue.length, equals(28));
 
       expect(exerciseCatalogue['push_wall']?.weight, equals(1));
       expect(exerciseCatalogue['push_knee']?.weight, equals(1));
@@ -318,6 +318,11 @@ void main() {
       expect(exerciseCatalogue['pull_close']?.weight, equals(4));
       expect(exerciseCatalogue['pull_wide']?.weight, equals(5));
       expect(exerciseCatalogue['pull_commando']?.weight, equals(5));
+      expect(exerciseCatalogue['pull_towel']?.weight, equals(5));
+      expect(exerciseCatalogue['pull_chest']?.weight, equals(6));
+      expect(exerciseCatalogue['pull_lsit']?.weight, equals(6));
+      expect(exerciseCatalogue['pull_archer']?.weight, equals(7));
+      expect(exerciseCatalogue['pull_muscle_up']?.weight, equals(8));
 
       for (final id in exerciseCatalogue.keys) {
         final ex = exerciseCatalogue[id]!;

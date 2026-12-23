@@ -3,7 +3,8 @@
 .github
 
 # Build outputs & caches
-**/build/
+/build/
+/packages/*/build/
 **/.dart_tool/
 dist/
 dist-ssr/
@@ -17,7 +18,7 @@ ios/
 macos/
 linux/
 windows/
-test/
+**/test/
 
 # Documentation & non-runtime assets (prevents Docker layer cache busting)
 docs/

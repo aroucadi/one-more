@@ -1,5 +1,5 @@
 /// ONE MORE pure Dart domain core and progression engine.
-library domain;
+library;
 
 export 'src/calendar.dart';
 export 'src/monsters.dart';
