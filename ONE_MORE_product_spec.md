@@ -289,7 +289,7 @@ Goals met on 5 of the last 7 training days: offer about +10% (at least +1). Miss
 
 ---
 
-## 8. Story bible
+## 8. Story Canon and Lore
 
 **World:** Greyhollow, a city where excuses grow into monsters.  
 **Hero:** Ren, a tired night-shift parcel sorter. Messy black hair, grey hoodie, teal headband, no special destiny. One rainy night Ren does one push-up.  

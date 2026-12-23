@@ -1,4 +1,4 @@
-# 🥋 The Stamina Engine & Manga Experience Bible: ONE MORE
+# 🥋 The Stamina Engine & Manga Experience Guide: ONE MORE
 
 > **"Yeah buddy! Lightweight baby! Ain't nothin' to it but to do it!"** — Ronnie Coleman  
 > **"Just one. That counted. Help Ren stand up."** — Greyhollow Chapter 1  

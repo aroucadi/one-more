@@ -133,7 +133,7 @@ spacing:
 
 This design system blends **High-Contrast / Bold** visual impact with **Tactile** comic-craft sensibilities. Rather than relying on generic fitness gradients or sterile minimalism, the interface is anchored by inked panel framing, subtle halftone screentone textures, and sharp typographic hierarchy. Every interaction feels decisive and physical, evoking the snap of ink on paper and the adrenaline of pushing past fatigue for one more rep.
 
-*(For the full Shōnen storytelling engine, habit psychology, and parasocial game design, see [docs/STAMINA_EXPERIENCE_BIBLE.md](./STAMINA_EXPERIENCE_BIBLE.md). For hero key art prompt architecture, 2.5D parallax splash pipelines, and habit badge vectors, see [docs/art_direction/](./art_direction/).)*
+*(For the full Shōnen storytelling engine, habit psychology, and parasocial game design, see [docs/STAMINA_EXPERIENCE_GUIDE.md](./STAMINA_EXPERIENCE_GUIDE.md). For hero key art prompt architecture, 2.5D parallax splash pipelines, and habit badge vectors, see [docs/art_direction/](./art_direction/).)*
 
 ## Colors
 
