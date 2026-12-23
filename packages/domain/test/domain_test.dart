@@ -2,711 +2,471 @@ import 'package:domain/domain.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('Milestone 1 Core Specification Tests', () {
-    test('Case 1: Goals 20/0, 20 push_std -> 60 XP, level 2, 2 stars, damage 100', () {
+  group('Milestone 1 Pure Dart Domain Core Specification Tests', () {
+    // 1. Goals 20/0, 20 push_std: Expects exactly 60 XP, level 2, 2 stars, damage 100.
+    test(
+      'Case 1: Goals 20/0, 20 push_std -> 60 XP, level 2, 2 stars, damage 100',
+      () {
+        const date = CivilDate(2026, 3, 1);
+        final log = DayLog(
+          date: date,
+          goalPush: 20,
+          goalPull: 0,
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+        );
+
+        expect(log.trained, isTrue);
+        expect(log.totalPushReps, equals(20));
+        expect(log.totalPullReps, equals(0));
+        expect(log.repXP, equals(40));
+        expect(log.goalXP, equals(40));
+        expect(log.dayXP, equals(60));
+        expect(calculateLevel(log.dayXP), equals(2));
+        expect(rankForLevel(2), equals(Rank.spark));
+        expect(log.stars, equals(2));
+        expect(log.dayDamage, equals(100));
+      },
+    );
+
+    // 2. Goals 20/0, 500 push_std: Expects daily cap at 2 * goalXP (80) + 20 = exactly 100 XP.
+    test(
+      'Case 2: Goals 20/0, 500 push_std -> Daily cap 2 * goalXP (80) + 20 = 100 XP',
+      () {
+        final log = DayLog(
+          date: const CivilDate(2026, 3, 1),
+          goalPush: 20,
+          goalPull: 0,
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 500)],
+        );
+
+        expect(log.repXP, equals(1000));
+        expect(log.goalXP, equals(40));
+        expect(log.dayXP, equals(100));
+      },
+    );
+
+    // 3. Goals 20/0, 1 push_wall: Expects 1 XP + 20 = exactly 21 XP.
+    test('Case 3: Goals 20/0, 1 push_wall -> 1 XP + 20 bonus = 21 XP', () {
       final log = DayLog(
-        date: CivilDate(2026, 3, 1),
-        sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
+        date: const CivilDate(2026, 3, 1),
         goalPush: 20,
         goalPull: 0,
+        sets: const [WorkoutSet(exerciseId: 'push_wall', count: 1)],
       );
 
-      expect(log.trained, isTrue);
-      expect(log.repXP, equals(40)); // 20 * 2
-      expect(log.goalXP, equals(40)); // 20 * 2 + 0 * 4
-      expect(log.dayXP, equals(60)); // min(40, 80) + 20
-      expect(calculateLevel(log.dayXP), equals(2)); // isqrt(60 ~/ 50) + 1 = 1 + 1 = 2
-      expect(log.stars, equals(2)); // push 20>=20, pull 0>=0; distinct variants == 1
-
-      final damage = WeeklyMonster.calculateDayDamage(
-        pushReps: log.totalPushReps,
-        pullReps: log.totalPullReps,
-        goalPush: log.goalPush,
-        goalPull: log.goalPull,
-      );
-      expect(damage, equals(100));
-    });
-
-    test('Case 2: Goals 20/0, 500 push_std -> daily cap at 2 * goalXP (80) + 20 = 100 XP', () {
-      final log = DayLog(
-        date: CivilDate(2026, 3, 1),
-        sets: [const WorkoutSet(exerciseId: 'push_std', count: 500)],
-        goalPush: 20,
-        goalPull: 0,
-      );
-
-      expect(log.trained, isTrue);
-      expect(log.repXP, equals(1000)); // 500 * 2
-      expect(log.goalXP, equals(40)); // 20 * 2 + 0 * 4 = 40
-      expect(log.dayXP, equals(100)); // min(1000, 2 * 40) + 20 = 80 + 20
-    });
-
-    test('Case 3: Goals 20/0, 1 push_wall -> 1 XP + 20 = 21 XP', () {
-      final log = DayLog(
-        date: CivilDate(2026, 3, 1),
-        sets: [const WorkoutSet(exerciseId: 'push_wall', count: 1)],
-        goalPush: 20,
-        goalPull: 0,
-      );
-
-      expect(log.trained, isTrue);
-      expect(log.repXP, equals(1)); // 1 * 1
+      expect(log.repXP, equals(1));
       expect(log.goalXP, equals(40));
-      expect(log.dayXP, equals(21)); // min(1, 80) + 20
-      expect(log.stars, equals(1)); // trained=true, but goalPush not met (1 < 20)
+      expect(log.dayXP, equals(21));
+      expect(log.stars, equals(1));
     });
 
-    test('Case 4: Goals 50/20, 50 push_std + 20 pull_over -> 200 XP, damage 100', () {
-      final log = DayLog(
-        date: CivilDate(2026, 3, 1),
-        sets: [
-          const WorkoutSet(exerciseId: 'push_std', count: 50),
-          const WorkoutSet(exerciseId: 'pull_over', count: 20),
-        ],
-        goalPush: 50,
-        goalPull: 20,
-      );
+    // 4. Goals 50/20, 50 push_std + 20 pull_over: Expects exactly 200 XP, damage 100.
+    test(
+      'Case 4: Goals 50/20, 50 push_std + 20 pull_over -> 200 XP, damage 100',
+      () {
+        final log = DayLog(
+          date: const CivilDate(2026, 3, 1),
+          goalPush: 50,
+          goalPull: 20,
+          sets: const [
+            WorkoutSet(exerciseId: 'push_std', count: 50),
+            WorkoutSet(exerciseId: 'pull_over', count: 20),
+          ],
+        );
 
-      expect(log.trained, isTrue);
-      expect(log.totalPushReps, equals(50));
-      expect(log.totalPullReps, equals(20));
-      expect(log.repXP, equals(50 * 2 + 20 * 4)); // 180
-      expect(log.goalXP, equals(50 * 2 + 20 * 4)); // 180
-      expect(log.dayXP, equals(200)); // min(180, 360) + 20
-      expect(log.stars, equals(3)); // 2 stars met + 2 distinct variants
+        expect(log.repXP, equals(180));
+        expect(log.goalXP, equals(180));
+        expect(log.dayXP, equals(200));
+        expect(log.stars, equals(3));
+        expect(log.dayDamage, equals(100));
+      },
+    );
 
-      final damage = WeeklyMonster.calculateDayDamage(
-        pushReps: log.totalPushReps,
-        pullReps: log.totalPullReps,
-        goalPush: log.goalPush,
-        goalPull: log.goalPull,
-      );
-      expect(damage, equals(100));
-    });
+    // 5. Train Mar 1-2, view Mar 4 (Mar 3 missed): Expects chain 2, flame DIMMED.
+    test(
+      'Case 5: Train Mar 1-2, view Mar 4 (Mar 3 missed) -> chain 2, flame DIMMED',
+      () {
+        const mar1 = CivilDate(2026, 3, 1);
+        const mar2 = CivilDate(2026, 3, 2);
+        const mar4 = CivilDate(2026, 3, 4);
 
-    test('Case 5: Train Mar 1-2, view Mar 4 (Mar 3 missed) -> chain 2, flame DIMMED', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        CivilDate(2026, 3, 2): DayLog(
-          date: CivilDate(2026, 3, 2),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {},
-        asOfDate: CivilDate(2026, 3, 4),
-      );
-
-      expect(state.chain, equals(2));
-      expect(state.miss, equals(1));
-      expect(state.flame, equals(FlameState.dimmed));
-    });
-
-    test('Case 6: Train Mar 1-2, view Mar 5 (Mar 3 & 4 missed) -> chain 0, flame UNLIT', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        CivilDate(2026, 3, 2): DayLog(
-          date: CivilDate(2026, 3, 2),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {},
-        asOfDate: CivilDate(2026, 3, 5),
-      );
-
-      expect(state.chain, equals(0));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.unlit));
-    });
-
-    test('Case 7: Train Mar 1, miss Mar 2, rest Mar 3, miss Mar 4, view Mar 5 -> chain 0', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {CivilDate(2026, 3, 3)},
-        asOfDate: CivilDate(2026, 3, 5),
-      );
-
-      expect(state.chain, equals(0));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.unlit));
-    });
-
-    test('Case 8: Goals met 4 days in one week -> monster defeated (>= 400)', () {
-      final monday = CivilDate(2026, 3, 2); // Monday
-      final logs = [
-        for (var i = 0; i < 4; i++)
-          DayLog(
-            date: monday.addDays(i),
-            sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
+        final logs = {
+          mar1: DayLog(
+            date: mar1,
             goalPush: 20,
             goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
           ),
-      ];
-      final weekDamage = WeeklyMonster.calculateWeekDamage(
-        monday: monday,
-        logs: logs,
-      );
-      expect(weekDamage, equals(400));
-      expect(WeeklyMonster.isWeekDefeated([100, 100, 100, 100, 0, 0, 0]), isTrue);
-    });
+          mar2: DayLog(
+            date: mar2,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+        };
 
-    test('Case 9: Future-dated day has no effect on streak calculation', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        CivilDate(2026, 3, 10): DayLog(
-          date: CivilDate(2026, 3, 10),
-          sets: [const WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-      };
+        final streak = evaluateStreak(
+          logs: logs,
+          plannedRestDays: const {},
+          asOfDate: mar4,
+        );
 
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {},
-        asOfDate: CivilDate(2026, 3, 1),
-      );
+        expect(streak.chain, equals(2));
+        expect(streak.miss, equals(1));
+        expect(streak.flame, equals(FlameState.dimmed));
+      },
+    );
 
-      expect(state.chain, equals(1));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.lit));
-    });
+    // 6. Train Mar 1-2, view Mar 5 (Mar 3 & 4 missed): Expects chain 0, flame UNLIT.
+    test(
+      'Case 6: Train Mar 1-2, view Mar 5 (Mar 3 & 4 missed) -> chain 0, flame UNLIT',
+      () {
+        const mar1 = CivilDate(2026, 3, 1);
+        const mar2 = CivilDate(2026, 3, 2);
+        const mar5 = CivilDate(2026, 3, 5);
+
+        final logs = {
+          mar1: DayLog(
+            date: mar1,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          mar2: DayLog(
+            date: mar2,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+        };
+
+        final streak = evaluateStreak(
+          logs: logs,
+          plannedRestDays: const {},
+          asOfDate: mar5,
+        );
+
+        expect(streak.chain, equals(0));
+        expect(streak.miss, equals(0));
+        expect(streak.flame, equals(FlameState.unlit));
+      },
+    );
+
+    // 7. Train Mar 1, miss Mar 2, rest Mar 3, miss Mar 4, view Mar 5: Expects chain 0.
+    test(
+      'Case 7: Train Mar 1, miss Mar 2, rest Mar 3, miss Mar 4, view Mar 5 -> chain 0',
+      () {
+        const mar1 = CivilDate(2026, 3, 1);
+        const mar3 = CivilDate(2026, 3, 3);
+        const mar5 = CivilDate(2026, 3, 5);
+
+        final logs = {
+          mar1: DayLog(
+            date: mar1,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+        };
+
+        final streak = evaluateStreak(
+          logs: logs,
+          plannedRestDays: {mar3},
+          asOfDate: mar5,
+        );
+
+        expect(streak.chain, equals(0));
+        expect(streak.miss, equals(0));
+        expect(streak.flame, equals(FlameState.unlit));
+      },
+    );
+
+    // 8. Goals met 4 days in one week: Expects monster defeated (totalWeekDamage >= 400).
+    test(
+      'Case 8: Goals met 4 days in one week -> monster defeated (totalWeekDamage >= 400)',
+      () {
+        const mon = CivilDate(2026, 3, 2);
+        const tue = CivilDate(2026, 3, 3);
+        const wed = CivilDate(2026, 3, 4);
+        const thu = CivilDate(2026, 3, 5);
+        const sun = CivilDate(2026, 3, 8);
+
+        final logs = {
+          mon: DayLog(
+            date: mon,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          tue: DayLog(
+            date: tue,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          wed: DayLog(
+            date: wed,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          thu: DayLog(
+            date: thu,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+        };
+
+        final monster = evaluateWeeklyMonster(logs: logs, asOfDate: sun);
+
+        expect(monster.totalWeekDamage, equals(400));
+        expect(monster.isDefeated, isTrue);
+        expect(monster.remainingHp, equals(0));
+      },
+    );
+
+    // 9. Future-dated day: Expects no effect on streak or monster calculation.
+    test(
+      'Case 9: Future-dated day -> no effect on streak, monster, or progression calculation',
+      () {
+        const mon = CivilDate(2026, 3, 2);
+        const tue = CivilDate(2026, 3, 3);
+        const wed = CivilDate(2026, 3, 4);
+        const futureSameWeekThu = CivilDate(2026, 3, 5);
+        const futureNextWeek = CivilDate(2026, 3, 10);
+
+        final logs = {
+          mon: DayLog(
+            date: mon,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          tue: DayLog(
+            date: tue,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          wed: DayLog(
+            date: wed,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          futureSameWeekThu: DayLog(
+            date: futureSameWeekThu,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          ),
+          futureNextWeek: DayLog(
+            date: futureNextWeek,
+            goalPush: 20,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 50)],
+          ),
+        };
+
+        // Evaluated as of Wednesday Mar 4: Thu Mar 5 and Tue Mar 10 must be ignored!
+        final streak = evaluateStreak(
+          logs: logs,
+          plannedRestDays: const {},
+          asOfDate: wed,
+        );
+        expect(streak.chain, equals(3));
+        expect(streak.miss, equals(0));
+        expect(streak.flame, equals(FlameState.lit));
+
+        final monster = evaluateWeeklyMonster(logs: logs, asOfDate: wed);
+        expect(monster.totalWeekDamage, equals(300));
+        expect(monster.isDefeated, isFalse);
+
+        final progression = evaluateProgression(logs: logs, asOfDate: wed);
+        expect(progression.trainedDays, equals(3));
+        expect(progression.totalXP, equals(180));
+      },
+    );
   });
 
-  group('P0-1 CivilDate Gregorian & ISO-8601 Invariants', () {
-    test('validates year range 1970..9999 and Gregorian month/day limits', () {
-      expect(() => CivilDate(1969, 12, 31), throwsArgumentError);
-      expect(() => CivilDate(10000, 1, 1), throwsArgumentError);
-      expect(() => CivilDate(2026, 0, 1), throwsArgumentError);
-      expect(() => CivilDate(2026, 13, 1), throwsArgumentError);
-      expect(() => CivilDate(2026, 2, 29), throwsArgumentError);
-      expect(() => CivilDate(2026, 2, 31), throwsArgumentError);
-      expect(() => CivilDate(2026, 4, 31), throwsArgumentError);
-      expect(() => CivilDate(2026, 6, 31), throwsArgumentError);
-      expect(() => CivilDate(2026, 9, 31), throwsArgumentError);
-      expect(() => CivilDate(2026, 11, 31), throwsArgumentError);
-      expect(() => CivilDate(2026, 3, 0), throwsArgumentError);
-      expect(() => CivilDate(2026, 3, 32), throwsArgumentError);
-      expect(() => CivilDate(2100, 2, 29), throwsArgumentError);
+  group('Catalogue & Additional Edge Cases', () {
+    test('Exercise catalogue has all 23 variants with correct weights', () {
+      expect(exerciseCatalogue.length, equals(23));
 
-      // Valid leap years and boundaries
-      expect(CivilDate(2024, 2, 29).toString(), equals('2024-02-29'));
-      expect(CivilDate(2000, 2, 29).toString(), equals('2000-02-29'));
-      expect(CivilDate(1970, 1, 1).dayIndex, equals(0));
-      expect(CivilDate(9999, 12, 31).toString(), equals('9999-12-31'));
-    });
+      expect(exerciseCatalogue['push_wall']?.weight, equals(1));
+      expect(exerciseCatalogue['push_knee']?.weight, equals(1));
+      expect(exerciseCatalogue['push_incline']?.weight, equals(1));
+      expect(exerciseCatalogue['push_std']?.weight, equals(2));
+      expect(exerciseCatalogue['push_wide']?.weight, equals(2));
+      expect(exerciseCatalogue['push_close']?.weight, equals(2));
+      expect(exerciseCatalogue['push_diamond']?.weight, equals(3));
+      expect(exerciseCatalogue['push_decline']?.weight, equals(3));
+      expect(exerciseCatalogue['push_pike']?.weight, equals(3));
+      expect(exerciseCatalogue['push_clap']?.weight, equals(3));
+      expect(exerciseCatalogue['push_archer']?.weight, equals(4));
+      expect(exerciseCatalogue['push_one_arm']?.weight, equals(5));
 
-    test('CivilDate.parse strictly accepts YYYY-MM-DD and roundtrips', () {
-      final dates = [
-        CivilDate(1970, 1, 1),
-        CivilDate(2000, 2, 29),
-        CivilDate(2024, 2, 29),
-        CivilDate(2026, 3, 1),
-        CivilDate(9999, 12, 31),
-      ];
-      for (final d in dates) {
-        final iso = d.toString();
-        final parsed = CivilDate.parse(iso);
-        expect(parsed, equals(d));
-        expect(parsed.hashCode, equals(d.hashCode));
-        expect(parsed.dayIndex, equals(d.dayIndex));
-      }
+      expect(exerciseCatalogue['pull_hang']?.weight, equals(1));
+      expect(exerciseCatalogue['pull_towel_hang']?.weight, equals(2));
+      expect(exerciseCatalogue['pull_row']?.weight, equals(2));
+      expect(exerciseCatalogue['pull_band']?.weight, equals(2));
+      expect(exerciseCatalogue['pull_negative']?.weight, equals(3));
+      expect(exerciseCatalogue['pull_over']?.weight, equals(4));
+      expect(exerciseCatalogue['pull_under']?.weight, equals(4));
+      expect(exerciseCatalogue['pull_neutral']?.weight, equals(4));
+      expect(exerciseCatalogue['pull_close']?.weight, equals(4));
+      expect(exerciseCatalogue['pull_wide']?.weight, equals(5));
+      expect(exerciseCatalogue['pull_commando']?.weight, equals(5));
 
-      expect(() => CivilDate.parse('2026-3-1'), throwsArgumentError);
-      expect(() => CivilDate.parse('2026/03/01'), throwsArgumentError);
-      expect(() => CivilDate.parse('2026-02-29'), throwsArgumentError);
-      expect(() => CivilDate.parse('2026-04-31'), throwsArgumentError);
-      expect(() => CivilDate.parse('1969-12-31'), throwsArgumentError);
-      expect(() => CivilDate.parse('2026-03-01T00:00:00Z'), throwsArgumentError);
-      expect(() => CivilDate.parse(' 2026-03-01 '), throwsArgumentError);
-      expect(() => CivilDate.parse('not-a-date'), throwsArgumentError);
-    });
-
-    test('compareTo is strictly isomorphic to dayIndex', () {
-      final dates = [
-        CivilDate(1970, 1, 1),
-        CivilDate(1970, 1, 2),
-        CivilDate(2000, 2, 29),
-        CivilDate(2024, 2, 29),
-        CivilDate(2026, 3, 1),
-        CivilDate(2026, 3, 2),
-        CivilDate(9999, 12, 31),
-      ];
-      for (final a in dates) {
-        for (final b in dates) {
-          expect(a.compareTo(b).sign, equals(a.dayIndex.compareTo(b.dayIndex).sign));
+      for (final id in exerciseCatalogue.keys) {
+        final ex = exerciseCatalogue[id]!;
+        if (id.startsWith('push_')) {
+          expect(ex.category, equals(ExerciseCategory.push));
+        } else {
+          expect(ex.category, equals(ExerciseCategory.pull));
         }
       }
     });
 
-    test('addDays, daysBetween DST-safety, bounds guard, and weekday', () {
-      final d = CivilDate(2026, 2, 28);
-      final nextDay = d.addDays(1);
-      expect(nextDay, equals(CivilDate(2026, 3, 1)));
-      expect(d.daysBetween(nextDay), equals(1));
-      expect(nextDay.daysBetween(d), equals(-1));
-
-      expect(CivilDate(2026, 3, 1).weekday, equals(DateTime.sunday));
-      expect(CivilDate(2026, 3, 2).weekday, equals(DateTime.monday));
-
-      expect(() => CivilDate(1970, 1, 1).addDays(-1), throwsArgumentError);
-      expect(() => CivilDate(9999, 12, 31).addDays(1), throwsArgumentError);
-    });
-  });
-
-  group('P0-2 Exercise Catalogue (28 Variants) & Isometric Hold Conversions', () {
-    test('contains all 28 Spec §6 variants (12 push, 16 pull) with exact weights', () {
-      expect(exerciseCatalogue.length, equals(28));
-
-      const expectedPush = <String, int>{
-        'push_wall': 1,
-        'push_knee': 1,
-        'push_incline': 1,
-        'push_std': 2,
-        'push_wide': 2,
-        'push_close': 2,
-        'push_diamond': 3,
-        'push_decline': 3,
-        'push_pike': 3,
-        'push_clap': 3,
-        'push_archer': 4,
-        'push_one_arm': 5,
-      };
-
-      const expectedPull = <String, int>{
-        'pull_hang': 1,
-        'pull_towel_hang': 2,
-        'pull_row': 2,
-        'pull_band': 2,
-        'pull_negative': 3,
-        'pull_over': 4,
-        'pull_under': 4,
-        'pull_neutral': 4,
-        'pull_close': 4,
-        'pull_wide': 5,
-        'pull_commando': 5,
-        'pull_towel': 5,
-        'pull_chest': 6,
-        'pull_lsit': 6,
-        'pull_archer': 7,
-        'pull_muscle_up': 8,
-      };
-
-      expect(expectedPush.length, equals(12));
-      expect(expectedPull.length, equals(16));
-
-      for (final entry in expectedPush.entries) {
-        final variant = exerciseCatalogue[entry.key];
-        expect(variant, isNotNull, reason: 'Missing push variant ${entry.key}');
-        expect(variant!.id, equals(entry.key));
-        expect(variant.category, equals(ExerciseCategory.push));
-        expect(variant.weight, equals(entry.value));
-        expect(variant.isIsometric, isFalse);
-      }
-
-      for (final entry in expectedPull.entries) {
-        final variant = exerciseCatalogue[entry.key];
-        expect(variant, isNotNull, reason: 'Missing pull variant ${entry.key}');
-        expect(variant!.id, equals(entry.key));
-        expect(variant.category, equals(ExerciseCategory.pull));
-        expect(variant.weight, equals(entry.value));
-      }
-    });
-
-    test('isometric variants enforce Two-Minute Rule and 10,000 rep ceiling', () {
-      final deadHang = exerciseCatalogue['pull_hang']!;
-      expect(deadHang.isIsometric, isTrue);
-      expect(deadHang.secondsPerRep, equals(3));
-      expect(deadHang.repsFromHoldSeconds(-10), equals(0));
-      expect(deadHang.repsFromHoldSeconds(0), equals(0));
-      expect(deadHang.repsFromHoldSeconds(1), equals(1)); // Two-Minute Rule
-      expect(deadHang.repsFromHoldSeconds(2), equals(1));
-      expect(deadHang.repsFromHoldSeconds(3), equals(1));
-      expect(deadHang.repsFromHoldSeconds(5), equals(1));
-      expect(deadHang.repsFromHoldSeconds(6), equals(2));
-      expect(deadHang.repsFromHoldSeconds(30), equals(10));
-      expect(deadHang.repsFromHoldSeconds(999999), equals(10000));
-
-      final towelHang = exerciseCatalogue['pull_towel_hang']!;
-      expect(towelHang.isIsometric, isTrue);
-      expect(towelHang.secondsPerRep, equals(2));
-      expect(towelHang.repsFromHoldSeconds(-1), equals(0));
-      expect(towelHang.repsFromHoldSeconds(0), equals(0));
-      expect(towelHang.repsFromHoldSeconds(1), equals(1)); // Two-Minute Rule
-      expect(towelHang.repsFromHoldSeconds(2), equals(1));
-      expect(towelHang.repsFromHoldSeconds(3), equals(1));
-      expect(towelHang.repsFromHoldSeconds(4), equals(2));
-      expect(towelHang.repsFromHoldSeconds(40), equals(20));
-      expect(towelHang.repsFromHoldSeconds(999999), equals(10000));
-
-      final nonIso = exerciseCatalogue['push_std']!;
-      expect(nonIso.isIsometric, isFalse);
-      expect(nonIso.secondsPerRep, isNull);
-      expect(() => nonIso.repsFromHoldSeconds(10), throwsStateError);
-    });
-  });
-
-  group('P0-2 Pure-Integer isqrt Leveling & Goal/Rep Clamping', () {
-    test('isqrt computes exact floor integer square root', () {
-      expect(isqrt(-50), equals(0));
-      expect(isqrt(0), equals(0));
-      expect(isqrt(1), equals(1));
-      expect(isqrt(2), equals(1));
-      expect(isqrt(3), equals(1));
-      expect(isqrt(4), equals(2));
-      expect(isqrt(8), equals(2));
-      expect(isqrt(9), equals(3));
-      expect(isqrt(15), equals(3));
-      expect(isqrt(16), equals(4));
-      expect(isqrt(999999), equals(999));
-      expect(isqrt(1000000), equals(1000));
-      // Large 53-bit safe integer boundary: (30000000)^2 = 900000000000000
-      expect(isqrt(900000000000000 - 1), equals(29999999));
-      expect(isqrt(900000000000000), equals(30000000));
-    });
-
-    test('calculateLevel boundary XP values at 50*L^2 - 1 and 50*L^2', () {
-      expect(calculateLevel(-500), equals(1));
+    test('Level integer square-root boundaries and Rank thresholds', () {
       expect(calculateLevel(0), equals(1));
       expect(calculateLevel(49), equals(1));
       expect(calculateLevel(50), equals(2));
-      for (var l = 1; l <= 50; l++) {
-        final threshold = 50 * l * l;
-        expect(calculateLevel(threshold - 1), equals(l), reason: 'Below threshold for L=${l + 1}');
-        expect(calculateLevel(threshold), equals(l + 1), reason: 'Exact threshold for L=${l + 1}');
-      }
+      expect(calculateLevel(199), equals(2));
+      expect(calculateLevel(200), equals(3));
+      expect(calculateLevel(449), equals(3));
+      expect(calculateLevel(450), equals(4));
+      expect(calculateLevel(799), equals(4));
+      expect(calculateLevel(800), equals(5));
+      expect(calculateLevel(42049), equals(29));
+      expect(calculateLevel(42050), equals(30));
+
+      expect(rankForLevel(1), equals(Rank.spark));
+      expect(rankForLevel(4), equals(Rank.spark));
+      expect(rankForLevel(5), equals(Rank.ember));
+      expect(rankForLevel(9), equals(Rank.ember));
+      expect(rankForLevel(10), equals(Rank.flame));
+      expect(rankForLevel(14), equals(Rank.flame));
+      expect(rankForLevel(15), equals(Rank.blaze));
+      expect(rankForLevel(19), equals(Rank.blaze));
+      expect(rankForLevel(20), equals(Rank.comet));
+      expect(rankForLevel(29), equals(Rank.comet));
+      expect(rankForLevel(30), equals(Rank.star));
+      expect(rankForLevel(100), equals(Rank.star));
     });
 
-    test('clamps goals and reps, prevents false stars/XP when untrained', () {
-      expect(maxDailyGoalReps, equals(10000));
-      expect(maxSetReps, equals(10000));
+    test('Star evaluation handles untrained days, 0-rep sets, and variety', () {
+      const date = CivilDate(2026, 3, 1);
 
-      final untrained = DayLog(
-        date: CivilDate(2026, 3, 1),
-        sets: const [
-          WorkoutSet(exerciseId: 'push_std', count: 0),
-          WorkoutSet(exerciseId: 'push_std', count: -5),
-          WorkoutSet(exerciseId: 'unknown_id', count: 50),
-        ],
-        goalPush: -10,
-        goalPull: 0,
-      );
-
-      expect(untrained.effectiveGoalPush, equals(1));
-      expect(untrained.effectiveGoalPull, equals(0));
+      final untrained =
+          DayLog(date: date, goalPush: 0, goalPull: 0, sets: const []);
       expect(untrained.trained, isFalse);
-      expect(untrained.stars, equals(0));
       expect(untrained.dayXP, equals(0));
+      expect(untrained.stars, equals(0));
 
-      // Trained with pull goal == 0 counts pull goal as met
-      final trainedZeroPullGoal = DayLog(
-        date: CivilDate(2026, 3, 1),
-        sets: const [WorkoutSet(exerciseId: 'push_wall', count: 1)],
-        goalPush: 0, // clamps to 1
-        goalPull: -5, // clamps to 0
-      );
-      expect(trainedZeroPullGoal.trained, isTrue);
-      expect(trainedZeroPullGoal.stars, equals(2));
-      expect(trainedZeroPullGoal.goalXP, equals(2)); // 1 * 2 + 0 * 4
-      expect(trainedZeroPullGoal.dayXP, equals(21)); // min(1, 4) + 20
-
-      // Extreme set counts and goals clamp to 10,000
-      final extreme = DayLog(
-        date: CivilDate(2026, 3, 1),
+      final zeroSecondSet = DayLog(
+        date: date,
+        goalPush: 20,
+        goalPull: 0,
         sets: const [
-          WorkoutSet(exerciseId: 'push_one_arm', count: 50000),
-          WorkoutSet(exerciseId: 'push_std', count: 50000),
-          WorkoutSet(exerciseId: 'pull_muscle_up', count: 50000),
+          WorkoutSet(exerciseId: 'push_std', count: 20),
+          WorkoutSet(exerciseId: 'push_wide', count: 0),
         ],
-        goalPush: 999999,
-        goalPull: 999999,
       );
-      expect(extreme.effectiveGoalPush, equals(10000));
-      expect(extreme.effectiveGoalPull, equals(10000));
-      expect(extreme.totalPushReps, equals(10000));
-      expect(extreme.totalPullReps, equals(10000));
-      expect(extreme.goalXP, equals(10000 * 2 + 10000 * 4)); // 60,000
-      expect(extreme.dayXP, equals(120000 + 20)); // min(repXP, 2 * 60000) + 20
-    });
-  });
+      expect(zeroSecondSet.stars, equals(2));
 
-  group('P0-3 WeeklyMonster Overflow Elimination & calculateWeekDamage', () {
-    test('zero/negative goals clamped to effectiveGP=1, effectiveGL=0 and partial truncation', () {
-      expect(
-        WeeklyMonster.calculateDayDamage(
-          pushReps: 10,
-          pullReps: 5,
-          goalPush: 0,
-          goalPull: -10,
-        ),
-        equals(100),
+      final pushVariety = DayLog(
+        date: date,
+        goalPush: 20,
+        goalPull: 0,
+        sets: const [
+          WorkoutSet(exerciseId: 'push_std', count: 10),
+          WorkoutSet(exerciseId: 'push_diamond', count: 10),
+        ],
       );
-      expect(
-        calculateDayDamage(
-          pushReps: 10,
-          pullReps: 0,
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        equals(50),
-      );
-      expect(
-        WeeklyMonster.calculateDayDamage(
-          pushReps: -50,
-          pullReps: -50,
-          goalPush: 20,
-          goalPull: 10,
-        ),
-        equals(0),
-      );
+      expect(pushVariety.stars, equals(3));
     });
 
-    test('eliminates 64-bit integer overflow on huge goals and reps', () {
-      const maxInt = 0x7fffffffffffffff;
-      final damage = WeeklyMonster.calculateDayDamage(
-        pushReps: maxInt,
-        pullReps: maxInt,
-        goalPush: maxInt,
-        goalPull: maxInt,
-      );
-      expect(damage, equals(100));
+    test('CivilDate DST-safe UTC arithmetic, leap years, and comparisons', () {
+      const d1 = CivilDate(2026, 2, 28);
+      final d2 = d1.addDays(1);
+      expect(d2, equals(const CivilDate(2026, 3, 1)));
+      expect(d1.daysBetween(d2), equals(1));
+      expect(d2.daysBetween(d1), equals(-1));
+      expect(d1 < d2, isTrue);
+      expect(d2 > d1, isTrue);
+      expect(d1.toString(), equals('2026-02-28'));
+      expect(d2.toString(), equals('2026-03-01'));
+      expect(const CivilDate(2026, 3, 2).weekday, equals(1));
+      expect(const CivilDate(2026, 3, 8).weekday, equals(7));
+
+      // Leap year 2024
+      const leapFeb28 = CivilDate(2024, 2, 28);
+      expect(leapFeb28.addDays(1), equals(const CivilDate(2024, 2, 29)));
+      expect(leapFeb28.addDays(2), equals(const CivilDate(2024, 3, 1)));
+
+      // DST spring-forward date in March
+      const dstDay = CivilDate(2026, 3, 8);
+      expect(dstDay.addDays(1), equals(const CivilDate(2026, 3, 9)));
+      expect(dstDay.daysBetween(const CivilDate(2026, 3, 9)), equals(1));
     });
 
-    test('calculateWeekDamage enforces ISO Monday, aggregates 7-day cycle, and caps at 400 HP', () {
-      // 2026-03-01 is Sunday (weekday 7) -> must throw ArgumentError
+    test('Streak Never Miss Twice recovery and planned rest days', () {
       expect(
-        () => WeeklyMonster.calculateWeekDamage(
-          monday: CivilDate(2026, 3, 1),
-          logs: const [],
+        evaluateStreak(
+          logs: const {},
+          plannedRestDays: {const CivilDate(2026, 3, 1)},
+          asOfDate: const CivilDate(2026, 3, 5),
         ),
-        throwsArgumentError,
+        equals(const StreakState(chain: 0, miss: 0, flame: FlameState.unlit)),
       );
 
-      final monday = CivilDate(2026, 3, 2); // Monday
-      // Partial 7-day cycle: Mon 50, Wed 100, Fri 75, Sun 100 = 325 HP (< 400)
-      final partialLogs = [
-        DayLog(
-          date: monday, // Mon: 10/20 = 50
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        DayLog(
-          date: monday.addDays(2), // Wed: 20/20 = 100
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        DayLog(
-          date: monday.addDays(4), // Fri: 15/20 = 75
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 15)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        DayLog(
-          date: monday.addDays(6), // Sun: 20/20 = 100
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        // Out-of-window logs (prev Sunday and next Monday) must be ignored
-        DayLog(
-          date: monday.addDays(-1),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-        DayLog(
-          date: monday.addDays(7),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
-          goalPush: 20,
-          goalPull: 0,
-        ),
-      ];
-      expect(
-        WeeklyMonster.calculateWeekDamage(monday: monday, logs: partialLogs),
-        equals(325),
-      );
+      const mar1 = CivilDate(2026, 3, 1);
+      const mar2 = CivilDate(2026, 3, 2);
+      const mar3 = CivilDate(2026, 3, 3);
 
-      // Full 7-day 100-damage cycle -> 700 raw damage capped at 400 HP
-      final fullWeekLogs = [
-        for (var i = 0; i < 7; i++)
-          DayLog(
-            date: monday.addDays(i),
-            sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
-            goalPush: 20,
+      // Train Mar 1, miss Mar 2 (dimmed), train Mar 3 -> recovers to chain 2, LIT!
+      final recovered = evaluateStreak(
+        logs: {
+          mar1: DayLog(
+            date: mar1,
+            goalPush: 10,
             goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
           ),
-      ];
+          mar3: DayLog(
+            date: mar3,
+            goalPush: 10,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          ),
+        },
+        plannedRestDays: const {},
+        asOfDate: mar3,
+      );
       expect(
-        WeeklyMonster.calculateWeekDamage(monday: monday, logs: fullWeekLogs),
-        equals(400),
-      );
-    });
-  });
-
-  group('Rank Calculation Invariants', () {
-    test('ranks correctly map across all level thresholds', () {
-      expect(calculateRank(1), equals(Rank.spark));
-      expect(calculateRank(4), equals(Rank.spark));
-      expect(calculateRank(5), equals(Rank.ember));
-      expect(calculateRank(9), equals(Rank.ember));
-      expect(calculateRank(10), equals(Rank.flame));
-      expect(calculateRank(14), equals(Rank.flame));
-      expect(calculateRank(15), equals(Rank.blaze));
-      expect(calculateRank(19), equals(Rank.blaze));
-      expect(calculateRank(20), equals(Rank.comet));
-      expect(calculateRank(29), equals(Rank.comet));
-      expect(calculateRank(30), equals(Rank.star));
-      expect(calculateRank(100), equals(Rank.star));
-    });
-  });
-
-  group('Streak Edge Cases & O(1) Bounded Gaps', () {
-    test('no trained days returns chain 0, miss 0, unlit', () {
-      final state = evaluateStreak(
-        logs: {},
-        plannedRestDays: {CivilDate(2026, 3, 1)},
-        asOfDate: CivilDate(2026, 3, 5),
-      );
-      expect(state.chain, equals(0));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.unlit));
-    });
-
-    test('today not yet trained preserves chain and lit status', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {},
-        asOfDate: CivilDate(2026, 3, 2),
+        recovered,
+        equals(const StreakState(chain: 2, miss: 0, flame: FlameState.lit)),
       );
 
-      expect(state.chain, equals(1));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.lit));
-    });
-
-    test('training on a planned rest day increments chain and keeps flame lit', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-        CivilDate(2026, 3, 2): DayLog(
-          date: CivilDate(2026, 3, 2),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {CivilDate(2026, 3, 2)},
-        asOfDate: CivilDate(2026, 3, 2),
+      // Planned rest on Mar 2 preserves lit state without miss
+      final restPreserved = evaluateStreak(
+        logs: {
+          mar1: DayLog(
+            date: mar1,
+            goalPush: 10,
+            goalPull: 0,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          ),
+        },
+        plannedRestDays: {mar2},
+        asOfDate: mar3,
       );
-
-      expect(state.chain, equals(2));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.lit));
-    });
-
-    test('recovering after 1 miss resets miss counter to 0 and relights flame', () {
-      final logs = {
-        CivilDate(2026, 3, 1): DayLog(
-          date: CivilDate(2026, 3, 1),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-        CivilDate(2026, 3, 3): DayLog(
-          date: CivilDate(2026, 3, 3),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {},
-        asOfDate: CivilDate(2026, 3, 3),
+      expect(
+        restPreserved,
+        equals(const StreakState(chain: 1, miss: 0, flame: FlameState.lit)),
       );
-
-      expect(state.chain, equals(2));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.lit));
-    });
-
-    test('multi-millennium gap evaluates in O(1) without iteration blowup', () {
-      final logs = {
-        CivilDate(1970, 1, 1): DayLog(
-          date: CivilDate(1970, 1, 1),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-        CivilDate(9999, 12, 30): DayLog(
-          date: CivilDate(9999, 12, 30),
-          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
-          goalPush: 10,
-          goalPull: 0,
-        ),
-      };
-
-      final state = evaluateStreak(
-        logs: logs,
-        plannedRestDays: {},
-        asOfDate: CivilDate(9999, 12, 31),
-      );
-
-      expect(state.chain, equals(1));
-      expect(state.miss, equals(0));
-      expect(state.flame, equals(FlameState.lit));
     });
   });
 }

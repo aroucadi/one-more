@@ -1,18 +1,7 @@
 /// ONE MORE pure Dart domain core and progression engine.
-library;
+library domain;
 
-export 'src/calendar.dart' show CivilDate;
-export 'src/catalogue.dart'
-    show Exercise, ExerciseCategory, ExerciseVariant, exerciseCatalogue;
-export 'src/monsters.dart' show WeeklyMonster, calculateDayDamage;
-export 'src/progression.dart'
-    show
-        DayLog,
-        Rank,
-        WorkoutSet,
-        calculateLevel,
-        calculateRank,
-        isqrt,
-        maxDailyGoalReps,
-        maxSetReps;
-export 'src/streak.dart' show FlameState, StreakState, evaluateStreak;
+export 'src/calendar.dart';
+export 'src/monsters.dart';
+export 'src/progression.dart';
+export 'src/streak.dart';

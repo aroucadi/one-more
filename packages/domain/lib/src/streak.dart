@@ -1,10 +1,10 @@
 import 'calendar.dart';
 import 'progression.dart';
 
-/// State of the trainee's habit flame.
+/// Visual flame state of the streak.
 enum FlameState { lit, dimmed, unlit }
 
-/// Represents the state of a trainee's streak chain and miss status.
+/// Evaluated streak automaton state as of a given civil date.
 class StreakState {
   final int chain;
   final int miss;
@@ -29,50 +29,29 @@ class StreakState {
   int get hashCode => Object.hash(chain, miss, flame);
 
   @override
-  String toString() => 'StreakState(chain: $chain, miss: $miss, flame: $flame)';
+  String toString() => 'StreakState(chain=$chain, miss=$miss, flame=$flame)';
 }
 
-/// Evaluates the Never Miss Twice streak automaton up to [asOfDate].
-///
-/// Invariants:
-/// - Any logs dated strictly after [asOfDate] are ignored.
-/// - If no trained days exist on or before [asOfDate], returns chain: 0, miss: 0, flame: unlit.
-/// - Iterates day by day from the earliest trained day up to [asOfDate].
-/// - If an empty gap between consecutive active days is >= 7 calendar days, the chain
-///   is guaranteed to have reset to 0 (because at most 3 planned rest days can exist in any
-///   7-day period), allowing O(1) fast-forwarding to avoid iteration DoS.
+/// Evaluates the "Never Miss Twice" streak automaton day-by-day up to [asOfDate].
+/// Any logs dated strictly after [asOfDate] are ignored.
 StreakState evaluateStreak({
   required Map<CivilDate, DayLog> logs,
-  required Set<CivilDate> plannedRestDays,
+  Set<CivilDate> plannedRestDays = const {},
   required CivilDate asOfDate,
 }) {
-  // Collect all trained dates on or before asOfDate in sorted order
-  final trainedDates = <CivilDate>[];
+  // Find earliest date <= asOfDate where logs[date]?.trained == true.
+  CivilDate? startDate;
   for (final entry in logs.entries) {
-    final date = entry.key;
-    if (date.compareTo(asOfDate) <= 0 && entry.value.trained) {
-      trainedDates.add(date);
+    final d = entry.key;
+    if (d > asOfDate || entry.value.date > asOfDate) continue;
+    if (entry.value.trained) {
+      if (startDate == null || d < startDate) {
+        startDate = d;
+      }
     }
   }
 
-  if (trainedDates.isEmpty) {
-    return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
-  }
-
-  trainedDates.sort();
-
-  // Find the relevant starting window: if there is any gap of >= 7 days between
-  // consecutive trained dates, any chain prior to that gap was completely extinguished.
-  var startIndex = 0;
-  for (var i = 1; i < trainedDates.length; i++) {
-    if (trainedDates[i - 1].daysBetween(trainedDates[i]) >= 7) {
-      startIndex = i;
-    }
-  }
-
-  // Also check if the gap from the last trained date to asOfDate is >= 7 days.
-  final lastTrained = trainedDates.last;
-  if (lastTrained.daysBetween(asOfDate) >= 7) {
+  if (startDate == null) {
     return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
   }
 
@@ -80,35 +59,30 @@ StreakState evaluateStreak({
   var miss = 0;
   var flame = FlameState.unlit;
 
-  var current = trainedDates[startIndex];
-  final totalDays = current.daysBetween(asOfDate);
-
+  final totalDays = startDate.daysBetween(asOfDate);
   for (var i = 0; i <= totalDays; i++) {
-    final isTrained = logs[current]?.trained ?? false;
-    final isToday = current == asOfDate;
-    final isPlannedRest = plannedRestDays.contains(current);
+    final d = startDate.addDays(i);
+    final log = logs[d];
+    final isTrained = log != null && log.date <= asOfDate && log.trained;
 
     if (isTrained) {
-      chain += 1;
+      // 1. Trained day
+      chain = chain + 1;
       miss = 0;
       flame = FlameState.lit;
-    } else if (isToday) {
-      // Today not yet trained: does not count as a miss yet. Preserve current state.
-    } else if (isPlannedRest) {
-      // Planned rest day: preserve current state.
+    } else if (d == asOfDate) {
+      // 2. Today when not yet trained: preserve current chain, miss, and flame.
+    } else if (plannedRestDays.contains(d)) {
+      // 3. Planned rest day when not trained: preserve current chain, miss, and flame.
     } else if (miss == 0 && chain > 0) {
-      // First unplanned miss: dim flame, preserve chain.
+      // 4. Unplanned missed day: dim flame, preserve chain.
       miss = 1;
       flame = FlameState.dimmed;
     } else {
-      // Second consecutive miss, or miss when chain == 0: reset chain.
+      // 5. Subsequent miss or miss when chain is 0: reset.
       chain = 0;
       miss = 0;
       flame = FlameState.unlit;
-    }
-
-    if (i < totalDays) {
-      current = current.addDays(1);
     }
   }
 
