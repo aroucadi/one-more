@@ -204,6 +204,43 @@ void main() {
       expect(state.miss, equals(0));
       expect(state.flame, equals(FlameState.lit));
     });
+
+    test('Case 9b: Future-dated days are ignored by WeeklyMonster when asOfDate is provided', () {
+      final monday = CivilDate(2026, 3, 2);
+      final logs = [
+        DayLog(
+          date: monday,
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+        DayLog(
+          date: monday.addDays(1),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+        DayLog(
+          date: monday.addDays(2),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+        DayLog(
+          date: monday.addDays(3),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+      ];
+
+      final damage = WeeklyMonster.calculateWeekDamage(
+        monday: monday,
+        logs: logs,
+        asOfDate: monday.addDays(1),
+      );
+      expect(damage, equals(200));
+    });
   });
 
   group('P0-1 CivilDate Gregorian & ISO-8601 Invariants', () {
@@ -705,6 +742,54 @@ void main() {
       );
 
       expect(state.chain, equals(1));
+      expect(state.miss, equals(0));
+      expect(state.flame, equals(FlameState.lit));
+    });
+
+    test('gap >= 7 days with planned rest days across week boundary preserves chain when <=1 miss', () {
+      // Train Thu Mar 5.
+      // Week 1 (Mon Mar 2..Sun Mar 8): Fri Mar 6, Sat Mar 7, Sun Mar 8 = 3 planned rest days.
+      // Week 2 (Mon Mar 9..Sun Mar 15): Mon Mar 9, Tue Mar 10, Wed Mar 11 = 3 planned rest days.
+      // Thu Mar 12: 1 unplanned miss (miss = 1, dimmed).
+      // Fri Mar 13: Train! (daysBetween Mar 5 -> Mar 13 = 8 days >= 7, yet only 1 unplanned miss!)
+      final logs = {
+        CivilDate(2026, 3, 5): DayLog(
+          date: CivilDate(2026, 3, 5),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          goalPush: 10,
+          goalPull: 0,
+        ),
+        CivilDate(2026, 3, 13): DayLog(
+          date: CivilDate(2026, 3, 13),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          goalPush: 10,
+          goalPull: 0,
+        ),
+      };
+      final restDays = {
+        CivilDate(2026, 3, 6),
+        CivilDate(2026, 3, 7),
+        CivilDate(2026, 3, 8),
+        CivilDate(2026, 3, 9),
+        CivilDate(2026, 3, 10),
+        CivilDate(2026, 3, 11),
+      };
+
+      final dimmedOnDay13BeforeTraining = evaluateStreak(
+        logs: {CivilDate(2026, 3, 5): logs[CivilDate(2026, 3, 5)]!},
+        plannedRestDays: restDays,
+        asOfDate: CivilDate(2026, 3, 13),
+      );
+      expect(dimmedOnDay13BeforeTraining.chain, equals(1));
+      expect(dimmedOnDay13BeforeTraining.miss, equals(1));
+      expect(dimmedOnDay13BeforeTraining.flame, equals(FlameState.dimmed));
+
+      final state = evaluateStreak(
+        logs: logs,
+        plannedRestDays: restDays,
+        asOfDate: CivilDate(2026, 3, 13),
+      );
+      expect(state.chain, equals(2));
       expect(state.miss, equals(0));
       expect(state.flame, equals(FlameState.lit));
     });
