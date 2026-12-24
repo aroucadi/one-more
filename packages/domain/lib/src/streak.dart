@@ -38,9 +38,10 @@ class StreakState {
 /// - Any logs dated strictly after [asOfDate] are ignored.
 /// - If no trained days exist on or before [asOfDate], returns chain: 0, miss: 0, flame: unlit.
 /// - Iterates day by day from the earliest trained day up to [asOfDate].
-/// - If an empty gap between consecutive active days is >= 7 calendar days, the chain
+/// - If an empty gap between consecutive active days is >= 14 calendar days, the chain
 ///   is guaranteed to have reset to 0 (because at most 3 planned rest days can exist in any
-///   7-day period), allowing O(1) fast-forwarding to avoid iteration DoS.
+///   7-day period, meaning >= 14 days contains at least 8 non-rest days without training,
+///   exceeding the 2-miss reset threshold), allowing O(1) fast-forwarding to avoid iteration DoS.
 StreakState evaluateStreak({
   required Map<CivilDate, DayLog> logs,
   required Set<CivilDate> plannedRestDays,
@@ -61,18 +62,18 @@ StreakState evaluateStreak({
 
   trainedDates.sort();
 
-  // Find the relevant starting window: if there is any gap of >= 7 days between
+  // Find the relevant starting window: if there is any gap of >= 14 days between
   // consecutive trained dates, any chain prior to that gap was completely extinguished.
   var startIndex = 0;
   for (var i = 1; i < trainedDates.length; i++) {
-    if (trainedDates[i - 1].daysBetween(trainedDates[i]) >= 7) {
+    if (trainedDates[i - 1].daysBetween(trainedDates[i]) >= 14) {
       startIndex = i;
     }
   }
 
-  // Also check if the gap from the last trained date to asOfDate is >= 7 days.
+  // Also check if the gap from the last trained date to asOfDate is >= 14 days.
   final lastTrained = trainedDates.last;
-  if (lastTrained.daysBetween(asOfDate) >= 7) {
+  if (lastTrained.daysBetween(asOfDate) >= 14) {
     return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
   }
 
