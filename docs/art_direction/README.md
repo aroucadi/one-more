@@ -8,8 +8,8 @@
 
 ## 📚 Document Index & Production Pipelines
 
-### 1. 🏆 [The Champion Hero Key Visual: The Bald Hero Split Panel](./one_more_ren_split.png)
-> **The Definitive Visual Anchor of ONE MORE**: [`one_more_ren_split.png`](./one_more_ren_split.png) (also in [`assets/one_more_ren_split.png`](../../assets/one_more_ren_split.png)).
+### 1. 🏆 [The Champion Hero Key Visual: The Ren Limiter Break Split Panel](../../assets/one_more_ren_split.png)
+> **The Definitive Visual Anchor of ONE MORE**: [`assets/one_more_ren_split.png`](../../assets/one_more_ren_split.png).
 - **The Core Duality (Meme & Shōnen Reality)**: Captures the exact psychological soul of the app—the hilarious, relatable contrast between showing up for 1 tiny atomic rep and the internal god-tier feeling of breaking your limiter.
   - **Left Panel (Atomic Habit Reality)**: Chibi, deadpan Ren in grey tank & wrist wraps sitting cross-legged on a training mat, casually tapping `1 PUSH-UP` on his smartphone (`ポクッ / POKU` sound effect, nervous sweat beads).
   - **The Split Boundary**: Dynamic, high-voltage jagged black manga lightning slash splitting reality in two.

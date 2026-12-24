@@ -2,7 +2,7 @@
 
 > **Project Target**: *ONE MORE* — A Shōnen Manga Habit Engine for Bodyweight Restarters  
 > **Creative Director**: Nano Banana 3 Principal Designer (`gemini-nano-banana-3`)  
-> **🏆 Champion Hero Key Visual**: [`one_more_ren_split.png`](./one_more_ren_split.png) — The "1 Push-Up" to "LIMITER BREAK" Split Panel  
+> **🏆 Champion Hero Key Visual**: [`one_more_ren_split.png`](../../assets/one_more_ren_split.png) — The "1 Push-Up" to "LIMITER BREAK" Split Panel  
 > **Companion Atmospheric Variant**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) — Ren at Violet Dusk  
 > **Source Specification**: [ONE_MORE_product_spec.md](../../ONE_MORE_product_spec.md)
 

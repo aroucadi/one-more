@@ -883,59 +883,70 @@ void main() {
       expect(WeeklyMonster.isWeekDefeated([100, 100, 100, 100]), isTrue);
     });
 
-    test('RestDayRule enforces at most 3 weekdays in ISO range 1..7', () {
+    test('RestDayRule enforces ISO Monday effectiveFrom and at most 3 weekdays in ISO range 1..7', () {
+      // Rejects non-Monday effectiveFrom (2026-01-01 is Thursday)
       expect(
         () => RestDayRule(
           effectiveFrom: CivilDate(2026, 1, 1),
+          weekdays: {1, 3, 5},
+        ),
+        throwsArgumentError,
+      );
+      // Valid Monday: 2026-01-05
+      final monday = CivilDate(2026, 1, 5);
+      expect(
+        () => RestDayRule(
+          effectiveFrom: monday,
           weekdays: {1, 2, 3, 4},
         ),
         throwsArgumentError,
       );
       expect(
         () => RestDayRule(
-          effectiveFrom: CivilDate(2026, 1, 1),
+          effectiveFrom: monday,
           weekdays: {0},
         ),
         throwsArgumentError,
       );
       expect(
         () => RestDayRule(
-          effectiveFrom: CivilDate(2026, 1, 1),
+          effectiveFrom: monday,
           weekdays: {8},
         ),
         throwsArgumentError,
       );
       final valid = RestDayRule(
-        effectiveFrom: CivilDate(2026, 1, 1),
+        effectiveFrom: monday,
         weekdays: {1, 3, 5},
       );
       expect(valid.weekdays, equals({1, 3, 5}));
     });
 
     test('RestDayHistory rejects duplicate effective dates and calculates closed intervals', () {
+      final monday1 = CivilDate(2026, 1, 5);
       expect(
         () => RestDayHistory([
-          RestDayRule(effectiveFrom: CivilDate(2026, 1, 1), weekdays: {1}),
-          RestDayRule(effectiveFrom: CivilDate(2026, 1, 1), weekdays: {2}),
+          RestDayRule(effectiveFrom: monday1, weekdays: {1}),
+          RestDayRule(effectiveFrom: monday1, weekdays: {2}),
         ]),
         throwsArgumentError,
       );
 
       final history = RestDayHistory([
-        RestDayRule(effectiveFrom: CivilDate(2026, 1, 1), weekdays: {DateTime.saturday, DateTime.sunday}),
-        RestDayRule(effectiveFrom: CivilDate(2026, 2, 1), weekdays: {DateTime.wednesday}),
+        RestDayRule(effectiveFrom: CivilDate(2026, 1, 5), weekdays: {DateTime.saturday, DateTime.sunday}),
+        RestDayRule(effectiveFrom: CivilDate(2026, 2, 2), weekdays: {DateTime.wednesday}),
       ]);
 
-      // Jan 2026 has 5 Saturdays and 4 Sundays = 9 weekend days
+      // Jan 5..31: Jan 10/11, 17/18, 24/25, 31 (Sat) = 7 weekend days
       final countJan = history.countPlannedRestDaysClosed(
-        CivilDate(2026, 1, 1),
+        CivilDate(2026, 1, 5),
         CivilDate(2026, 1, 31),
       );
-      expect(countJan, equals(9));
+      expect(countJan, equals(7));
 
-      // Feb 2026: Feb 1 is Sunday (not in {wednesday}), Feb 4, 11, 18, 25 are Wednesdays (4 days)
+      // Feb 2..28: Feb 4, 11, 18, 25 are Wednesdays (4 days)
       final countFeb = history.countPlannedRestDaysClosed(
-        CivilDate(2026, 2, 1),
+        CivilDate(2026, 2, 2),
         CivilDate(2026, 2, 28),
       );
       expect(countFeb, equals(4));
@@ -1041,18 +1052,48 @@ void main() {
       expect(() => date.addDays(-(1 << 51)), throwsArgumentError);
     });
 
-    test('mondayOf and startOfIsoWeek safely clamp epoch boundary 1970-01-01', () {
+    test('mondayOf and startOfIsoWeek throw RangeError for pre-epoch ISO week 1970-01-01..1970-01-04', () {
       final epoch = CivilDate(1970, 1, 1);
-      expect(epoch.startOfIsoWeek, equals(epoch));
-      expect(mondayOf(epoch), equals(epoch));
+      expect(() => epoch.startOfIsoWeek, throwsRangeError);
+      expect(() => mondayOf(epoch), throwsRangeError);
 
       final jan4 = CivilDate(1970, 1, 4);
-      expect(jan4.startOfIsoWeek, equals(epoch));
-      expect(mondayOf(jan4), equals(epoch));
+      expect(() => jan4.startOfIsoWeek, throwsRangeError);
+      expect(() => mondayOf(jan4), throwsRangeError);
 
       final firstMonday = CivilDate(1970, 1, 5);
       expect(firstMonday.startOfIsoWeek, equals(firstMonday));
       expect(mondayOf(firstMonday), equals(firstMonday));
+    });
+
+    test('calculateRank enforces level >= 1', () {
+      expect(() => calculateRank(0), throwsRangeError);
+      expect(() => calculateRank(-5), throwsRangeError);
+      expect(calculateRank(1), equals(Rank.spark));
+      expect(calculateRank(5), equals(Rank.ember));
+      expect(calculateRank(10), equals(Rank.flame));
+      expect(calculateRank(15), equals(Rank.blaze));
+      expect(calculateRank(20), equals(Rank.comet));
+      expect(calculateRank(30), equals(Rank.star));
+    });
+
+    test('evaluateStreak validates plannedRestDays <= 3 per ISO week', () {
+      final weekMonday = CivilDate(2026, 3, 2); // Monday
+      // 4 rest days in same ISO week
+      final excessiveRest = {
+        CivilDate(2026, 3, 2),
+        CivilDate(2026, 3, 3),
+        CivilDate(2026, 3, 4),
+        CivilDate(2026, 3, 5),
+      };
+      expect(
+        () => evaluateStreak(
+          logs: const <DayLog>[],
+          asOfDate: CivilDate(2026, 3, 8),
+          plannedRestDays: excessiveRest,
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('evaluateStreak throws ArgumentError when both restDayHistory and plannedRestDays passed', () {

@@ -66,7 +66,12 @@ int calculateLevel(int totalXP) {
 }
 
 /// Calculates trainee rank tier from [level].
+///
+/// Throws [RangeError] if [level] < 1.
 Rank calculateRank(int level) {
+  if (level < 1) {
+    throw RangeError.range(level, 1, null, 'level', 'Level must be >= 1.');
+  }
   if (level < 5) return Rank.spark;
   if (level < 10) return Rank.ember;
   if (level < 15) return Rank.flame;
@@ -142,6 +147,10 @@ class DayLog {
   /// `repXP = sum(effectiveReps * catalogue[exerciseId].weight)`
   /// where daily push and pull repetitions are each clamped to [maxDailyReps]
   /// to prevent set-splitting daily ceiling bypass exploits.
+  ///
+  /// Sets are evaluated sequentially in chronological list order.
+  /// When cumulative repetitions in an exercise category exceed [maxDailyReps],
+  /// repetitions are truncated on a first-in basis.
   int get repXP {
     var remPush = maxDailyReps;
     var remPull = maxDailyReps;

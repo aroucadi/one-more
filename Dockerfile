@@ -30,6 +30,7 @@ RUN flutter build web --release \
 
 FROM nginxinc/nginx-unprivileged:1.27.4-alpine3.21 AS runtime
 USER 101:101
+COPY snippets/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html
 EXPOSE 8080

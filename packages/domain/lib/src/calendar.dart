@@ -119,14 +119,18 @@ class CivilDate implements Comparable<CivilDate> {
 
   /// The ISO Monday corresponding to the start of this date's ISO week.
   ///
-  /// For dates in the initial partial epoch week (1970-01-01 through 1970-01-04),
-  /// the true ISO Monday (1969-12-29) precedes the supported 1970..9999 epoch range.
-  /// In this boundary condition, [startOfIsoWeek] clamps to the epoch lower bound
-  /// [CivilDate(1970, 1, 1)] without throwing an ArgumentError.
+  /// Throws [RangeError] for dates in the initial partial epoch week
+  /// (1970-01-01 through 1970-01-04) because the true ISO Monday (1969-12-29)
+  /// precedes the supported 1970..9999 epoch range, preventing postcondition
+  /// violations where a non-Monday date would be returned as an ISO Monday.
   CivilDate get startOfIsoWeek {
     final offset = -(weekday - 1);
     if (year == 1970 && month == 1 && day + offset < 1) {
-      return CivilDate(1970, 1, 1);
+      throw RangeError.value(
+        this,
+        'startOfIsoWeek',
+        'ISO Monday for 1970-01-01..1970-01-04 (1969-12-29) precedes epoch year 1970.',
+      );
     }
     return addDays(offset);
   }
@@ -157,6 +161,6 @@ class CivilDate implements Comparable<CivilDate> {
 
 /// Helper function to get the ISO Monday of any [CivilDate].
 ///
-/// For the initial epoch dates (1970-01-01..1970-01-04), returns 1970-01-01
-/// as the epoch start boundary.
+/// Throws [RangeError] for dates 1970-01-01..1970-01-04 because their true
+/// ISO Monday (1969-12-29) precedes epoch year 1970.
 CivilDate mondayOf(CivilDate date) => date.startOfIsoWeek;

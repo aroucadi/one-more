@@ -39,6 +39,9 @@ class ExerciseVariant {
     }
     if (seconds <= 0) return 0;
     final spr = secondsPerRep!;
+    if (spr <= 0) {
+      throw StateError('secondsPerRep must be strictly positive (> 0), got $spr');
+    }
     final rawReps = seconds ~/ spr;
     final effectiveReps = max(1, rawReps);
     return min(10000, effectiveReps);

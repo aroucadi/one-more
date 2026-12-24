@@ -43,6 +43,13 @@ final class RestDayRule {
     required this.effectiveFrom,
     required Set<int> weekdays,
   }) : weekdays = Set<int>.unmodifiable(weekdays) {
+    if (effectiveFrom.weekday != DateTime.monday) {
+      throw ArgumentError.value(
+        effectiveFrom,
+        'effectiveFrom',
+        'RestDayRule effectiveFrom must be an ISO Monday (weekday == 1) per Spec §5.1.',
+      );
+    }
     if (this.weekdays.length > 3) {
       throw ArgumentError.value(
         weekdays,
@@ -167,6 +174,24 @@ StreakState evaluateStreak({
     );
   }
 
+  List<CivilDate>? sortedPlannedRestDays;
+  if (plannedRestDays != null && plannedRestDays.isNotEmpty) {
+    sortedPlannedRestDays = plannedRestDays.toList()..sort();
+    final weekCounts = <CivilDate, int>{};
+    for (final d in sortedPlannedRestDays) {
+      final mon = d.startOfIsoWeek;
+      final count = (weekCounts[mon] ?? 0) + 1;
+      if (count > 3) {
+        throw ArgumentError.value(
+          d,
+          'plannedRestDays',
+          'At most 3 planned rest days per ISO week are permitted (Spec §5.1). Week of $mon has $count.',
+        );
+      }
+      weekCounts[mon] = count;
+    }
+  }
+
   final history = restDayHistory ?? RestDayHistory.empty;
   final seenDates = <CivilDate>{};
   final trainedDates = <CivilDate>[];
@@ -199,10 +224,8 @@ StreakState evaluateStreak({
     var restDays = 0;
     if (restDayHistory != null) {
       restDays = history.countPlannedRestDaysClosed(start, end);
-    } else if (plannedRestDays != null && plannedRestDays.isNotEmpty) {
-      restDays = plannedRestDays
-          .where((d) => d.compareTo(start) >= 0 && d.compareTo(end) <= 0)
-          .length;
+    } else if (sortedPlannedRestDays != null && sortedPlannedRestDays.isNotEmpty) {
+      restDays = _countSortedInRange(sortedPlannedRestDays, start, end);
     }
     final misses = gap - restDays;
     return misses < 0 ? 0 : misses;
@@ -257,4 +280,36 @@ StreakState evaluateStreakFromMap({
     restDayHistory: restDayHistory,
     plannedRestDays: plannedRestDays,
   );
+}
+
+/// Binary search helper to count elements in [sortedDates] in closed interval [start, end] in O(log n).
+int _countSortedInRange(
+  List<CivilDate> sortedDates,
+  CivilDate start,
+  CivilDate end,
+) {
+  var low = 0;
+  var high = sortedDates.length;
+  while (low < high) {
+    final mid = (low + high) >> 1;
+    if (sortedDates[mid].compareTo(start) < 0) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  final startIndex = low;
+
+  low = startIndex;
+  high = sortedDates.length;
+  while (low < high) {
+    final mid = (low + high) >> 1;
+    if (sortedDates[mid].compareTo(end) <= 0) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  final endIndex = low;
+  return endIndex - startIndex;
 }

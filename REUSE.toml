@@ -10,6 +10,7 @@ path = [
   ".dockerignore",
   ".gitignore",
   "nginx.conf",
+  "snippets/**",
   "pubspec.yaml",
   "pubspec.lock",
   "dart_test.yaml",
