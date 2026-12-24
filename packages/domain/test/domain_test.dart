@@ -1078,7 +1078,6 @@ void main() {
     });
 
     test('evaluateStreak validates plannedRestDays <= 3 per ISO week', () {
-      final weekMonday = CivilDate(2026, 3, 2); // Monday
       // 4 rest days in same ISO week
       final excessiveRest = {
         CivilDate(2026, 3, 2),

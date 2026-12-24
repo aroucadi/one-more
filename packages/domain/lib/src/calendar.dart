@@ -126,9 +126,7 @@ class CivilDate implements Comparable<CivilDate> {
   CivilDate get startOfIsoWeek {
     final offset = -(weekday - 1);
     if (year == 1970 && month == 1 && day + offset < 1) {
-      throw RangeError.value(
-        this,
-        'startOfIsoWeek',
+      throw RangeError(
         'ISO Monday for 1970-01-01..1970-01-04 (1969-12-29) precedes epoch year 1970.',
       );
     }
