@@ -76,7 +76,7 @@ abstract final class WeeklyMonster {
       }
     }
 
-    return totalDamage;
+    return totalDamage.clamp(0, maxHp);
   }
 
   /// Validates each day damage in [0, maxDayDamage] across at most 7 ISO days,

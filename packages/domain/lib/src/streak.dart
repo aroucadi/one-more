@@ -165,17 +165,34 @@ StreakState evaluateStreak({
   final trainedDates = <CivilDate>[];
 
   final Iterable<DayLog> dayLogs;
-  if (logs is Map<CivilDate, DayLog>) {
+  if (logs is Map) {
     for (final entry in logs.entries) {
-      if (entry.key != entry.value.date) {
+      if (entry.key is! CivilDate || entry.value is! DayLog) {
+        throw ArgumentError.value(
+          logs,
+          'logs',
+          'Map entries must be CivilDate keys and DayLog values',
+        );
+      }
+      final log = entry.value as DayLog;
+      if (entry.key != log.date) {
         throw ArgumentError(
-          'Mismatched key ${entry.key} and DayLog.date ${entry.value.date}',
+          'Mismatched key ${entry.key} and DayLog.date ${log.date}',
         );
       }
     }
-    dayLogs = logs.values;
-  } else if (logs is Iterable<DayLog>) {
-    dayLogs = logs;
+    dayLogs = logs.values.cast<DayLog>();
+  } else if (logs is Iterable) {
+    for (final item in logs) {
+      if (item is! DayLog) {
+        throw ArgumentError.value(
+          logs,
+          'logs',
+          'Iterable items must be DayLog instances',
+        );
+      }
+    }
+    dayLogs = logs.cast<DayLog>();
   } else {
     throw ArgumentError.value(
       logs,
