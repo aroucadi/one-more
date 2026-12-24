@@ -2,7 +2,7 @@
 
 > **Project Target**: *ONE MORE* — A Shōnen Manga Habit Engine for Bodyweight Restarters  
 > **Creative Director**: Nano Banana 3 Principal Designer (`gemini-nano-banana-3`)  
-> **🏆 Champion Hero Key Visual**: [`one_more_bald_hero_split.png`](./one_more_bald_hero_split.png) — The "1 Push-Up" to "LIMITER BREAK" Split Panel  
+> **🏆 Champion Hero Key Visual**: [`one_more_ren_split.png`](./one_more_ren_split.png) — The "1 Push-Up" to "LIMITER BREAK" Split Panel  
 > **Companion Atmospheric Variant**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) — Ren at Violet Dusk  
 > **Source Specification**: [ONE_MORE_product_spec.md](../../ONE_MORE_product_spec.md)
 
@@ -10,7 +10,7 @@
 
 ## 1. Executive Visual Thesis: The "1 Push-Up" Limiter Break Duality
 
-*ONE MORE* bridges the gritty discipline of traditional Japanese manga with the visceral dopamine of modern shōnen habit progression. To serve trainees who have quit sterile fitness apps, the art direction is anchored by a singular, genius visual thesis captured in **`one_more_bald_hero_split.png`**:
+*ONE MORE* bridges the gritty discipline of traditional Japanese manga with the visceral dopamine of modern shōnen habit progression. To serve trainees who have quit sterile fitness apps, the art direction is anchored by a singular, genius visual thesis captured in **`one_more_ren_split.png`**:
 
 ```
 +─────────────────────────────────────────┳─────────────────────────────────────────+

@@ -135,19 +135,33 @@ class DayLog {
         result.add(s.exerciseId);
       }
     }
-    return result;
+    return Set<String>.unmodifiable(result);
   }
 
   /// Raw XP earned from repetitions:
-  /// `repXP = sum(min(count, maxDailyReps) * catalogue[exerciseId].weight)`
+  /// `repXP = sum(effectiveReps * catalogue[exerciseId].weight)`
+  /// where daily push and pull repetitions are each clamped to [maxDailyReps]
+  /// to prevent set-splitting daily ceiling bypass exploits.
   int get repXP {
+    var remPush = maxDailyReps;
+    var remPull = maxDailyReps;
     var total = 0;
+
     for (final s in sets) {
       if (s.count <= 0) continue;
-      final clampedCount = min(s.count, maxDailyReps);
       final ex = exerciseCatalogue[s.exerciseId];
-      if (ex != null) {
-        total += clampedCount * ex.weight;
+      if (ex == null) continue;
+
+      if (ex.category == ExerciseCategory.push) {
+        if (remPush <= 0) continue;
+        final count = min(min(s.count, maxDailyReps), remPush);
+        remPush -= count;
+        total += count * ex.weight;
+      } else if (ex.category == ExerciseCategory.pull) {
+        if (remPull <= 0) continue;
+        final count = min(min(s.count, maxDailyReps), remPull);
+        remPull -= count;
+        total += count * ex.weight;
       }
     }
     return total;
@@ -184,15 +198,22 @@ class DayLog {
   }
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is DayLog &&
-          runtimeType == other.runtimeType &&
-          date == other.date &&
-          goalPush == other.goalPush &&
-          goalPull == other.goalPull &&
-          sets.length == other.sets.length;
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! DayLog || runtimeType != other.runtimeType) return false;
+    if (date != other.date ||
+        goalPush != other.goalPush ||
+        goalPull != other.goalPull ||
+        sets.length != other.sets.length) {
+      return false;
+    }
+    for (var i = 0; i < sets.length; i++) {
+      if (sets[i] != other.sets[i]) return false;
+    }
+    return true;
+  }
 
   @override
-  int get hashCode => Object.hash(date, goalPush, goalPull, sets.length);
+  int get hashCode =>
+      Object.hash(date, goalPush, goalPull, Object.hashAll(sets));
 }

@@ -22,7 +22,7 @@ That single micro-moment transforms a perceived failure into an act of heroic wi
 
 ### 1.1 The Visual Anchor: The "1 Push-Up" Limiter Break Duality
 
-The ultimate mascot and visual North Star of this psychology is embodied in [`one_more_bald_hero_split.png`](../assets/one_more_bald_hero_split.png):
+The ultimate mascot and visual North Star of this psychology is embodied in [`one_more_ren_split.png`](../assets/one_more_ren_split.png):
 
 ```
 +─────────────────────────────────────────┳─────────────────────────────────────────+

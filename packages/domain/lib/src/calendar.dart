@@ -99,8 +99,17 @@ class CivilDate implements Comparable<CivilDate> {
 
   /// Adds [days] to this CivilDate, safely calculated in UTC.
   ///
-  /// Throws [ArgumentError] if the resulting date falls outside 1970..9999.
+  /// Throws [ArgumentError] if [days] magnitude exceeds the valid calendar span
+  /// (-2932896..2932896 days, preventing 64-bit Duration integer overflow)
+  /// or if the resulting date falls outside 1970..9999.
   CivilDate addDays(int days) {
+    if (days < -2932896 || days > 2932896) {
+      throw ArgumentError.value(
+        days,
+        'days',
+        'addDays magnitude exceeds valid calendar range (-2932896..2932896)',
+      );
+    }
     final dt = DateTime.utc(year, month, day).add(Duration(days: days));
     return CivilDate(dt.year, dt.month, dt.day);
   }
@@ -109,7 +118,18 @@ class CivilDate implements Comparable<CivilDate> {
   int get weekday => DateTime.utc(year, month, day).weekday;
 
   /// The ISO Monday corresponding to the start of this date's ISO week.
-  CivilDate get startOfIsoWeek => addDays(-(weekday - 1));
+  ///
+  /// For dates in the initial partial epoch week (1970-01-01 through 1970-01-04),
+  /// the true ISO Monday (1969-12-29) precedes the supported 1970..9999 epoch range.
+  /// In this boundary condition, [startOfIsoWeek] clamps to the epoch lower bound
+  /// [CivilDate(1970, 1, 1)] without throwing an ArgumentError.
+  CivilDate get startOfIsoWeek {
+    final offset = -(weekday - 1);
+    if (year == 1970 && month == 1 && day + offset < 1) {
+      return CivilDate(1970, 1, 1);
+    }
+    return addDays(offset);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -136,4 +156,7 @@ class CivilDate implements Comparable<CivilDate> {
 }
 
 /// Helper function to get the ISO Monday of any [CivilDate].
+///
+/// For the initial epoch dates (1970-01-01..1970-01-04), returns 1970-01-01
+/// as the epoch start boundary.
 CivilDate mondayOf(CivilDate date) => date.startOfIsoWeek;

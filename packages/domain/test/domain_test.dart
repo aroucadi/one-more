@@ -101,7 +101,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {},
         asOfDate: CivilDate(2026, 3, 4),
       );
@@ -128,7 +128,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {},
         asOfDate: CivilDate(2026, 3, 5),
       );
@@ -149,7 +149,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {CivilDate(2026, 3, 3)},
         asOfDate: CivilDate(2026, 3, 5),
       );
@@ -195,7 +195,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {},
         asOfDate: CivilDate(2026, 3, 1),
       );
@@ -635,7 +635,7 @@ void main() {
   group('Streak Edge Cases & O(1) Bounded Gaps', () {
     test('no trained days returns chain 0, miss 0, unlit', () {
       final state = evaluateStreak(
-        logs: {},
+        logs: const <DayLog>[],
         plannedRestDays: {CivilDate(2026, 3, 1)},
         asOfDate: CivilDate(2026, 3, 5),
       );
@@ -655,7 +655,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {},
         asOfDate: CivilDate(2026, 3, 2),
       );
@@ -682,7 +682,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {CivilDate(2026, 3, 2)},
         asOfDate: CivilDate(2026, 3, 2),
       );
@@ -709,7 +709,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {},
         asOfDate: CivilDate(2026, 3, 3),
       );
@@ -736,7 +736,7 @@ void main() {
       };
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: {},
         asOfDate: CivilDate(9999, 12, 31),
       );
@@ -776,7 +776,7 @@ void main() {
       };
 
       final dimmedOnDay13BeforeTraining = evaluateStreak(
-        logs: {CivilDate(2026, 3, 5): logs[CivilDate(2026, 3, 5)]!},
+        logs: [logs[CivilDate(2026, 3, 5)]!],
         plannedRestDays: restDays,
         asOfDate: CivilDate(2026, 3, 13),
       );
@@ -785,7 +785,7 @@ void main() {
       expect(dimmedOnDay13BeforeTraining.flame, equals(FlameState.dimmed));
 
       final state = evaluateStreak(
-        logs: logs,
+        logs: logs.values,
         plannedRestDays: restDays,
         asOfDate: CivilDate(2026, 3, 13),
       );
@@ -857,7 +857,7 @@ void main() {
       );
     });
 
-    test('evaluateStreak rejects mismatched map key vs log.date', () {
+    test('evaluateStreakFromMap rejects mismatched map key vs log.date', () {
       final logs = {
         CivilDate(2026, 3, 2): DayLog(
           date: CivilDate(2026, 3, 1),
@@ -867,7 +867,7 @@ void main() {
         ),
       };
       expect(
-        () => evaluateStreak(logs: logs, asOfDate: CivilDate(2026, 3, 2)),
+        () => evaluateStreakFromMap(logs: logs, asOfDate: CivilDate(2026, 3, 2)),
         throwsArgumentError,
       );
     });
@@ -952,7 +952,7 @@ void main() {
         goalPull: 0,
       );
       expect(
-        () => (log.sets as dynamic).add(const WorkoutSet(exerciseId: 'pull_over', count: 5)),
+        () => log.sets.add(const WorkoutSet(exerciseId: 'pull_over', count: 5)),
         throwsUnsupportedError,
       );
     });
@@ -966,6 +966,125 @@ void main() {
       final monday = CivilDate(2026, 3, 2);
       expect(monday.startOfIsoWeek, equals(monday));
       expect(mondayOf(monday), equals(monday));
+    });
+
+    test('DayLog value equality and hashCode inspect WorkoutSet elements', () {
+      final date = CivilDate(2026, 3, 1);
+      final logA = DayLog(
+        date: date,
+        sets: const [WorkoutSet(exerciseId: 'push_wall', count: 0)],
+        goalPush: 10,
+        goalPull: 0,
+      );
+      final logB = DayLog(
+        date: date,
+        sets: const [WorkoutSet(exerciseId: 'pull_muscle_up', count: 100)],
+        goalPush: 10,
+        goalPull: 0,
+      );
+      final logC = DayLog(
+        date: date,
+        sets: const [WorkoutSet(exerciseId: 'push_wall', count: 0)],
+        goalPush: 10,
+        goalPull: 0,
+      );
+
+      expect(logA == logB, isFalse);
+      expect(logA.hashCode == logB.hashCode, isFalse);
+      expect(logA == logC, isTrue);
+      expect(logA.hashCode, equals(logC.hashCode));
+
+      final set = <DayLog>{logA, logB};
+      expect(set.length, equals(2));
+    });
+
+    test('DayLog.distinctExerciseIds returns unmodifiable Set', () {
+      final log = DayLog(
+        date: CivilDate(2026, 3, 1),
+        sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+        goalPush: 10,
+        goalPull: 0,
+      );
+      expect(() => log.distinctExerciseIds.add('push_wide'), throwsUnsupportedError);
+    });
+
+    test('DayLog.repXP daily ceiling cannot be bypassed via set splitting', () {
+      final date = CivilDate(2026, 3, 1);
+      // 1 set of 20,000 push reps
+      final singleSetLog = DayLog(
+        date: date,
+        sets: const [WorkoutSet(exerciseId: 'push_std', count: 20000)],
+        goalPush: 10000,
+        goalPull: 0,
+      );
+      // 2 sets of 10,000 push reps
+      final multiSetLog = DayLog(
+        date: date,
+        sets: const [
+          WorkoutSet(exerciseId: 'push_std', count: 10000),
+          WorkoutSet(exerciseId: 'push_std', count: 10000),
+        ],
+        goalPush: 10000,
+        goalPull: 0,
+      );
+
+      expect(singleSetLog.totalPushReps, equals(10000));
+      expect(multiSetLog.totalPushReps, equals(10000));
+      expect(singleSetLog.repXP, equals(20000));
+      expect(multiSetLog.repXP, equals(20000));
+      expect(singleSetLog.dayXP, equals(multiSetLog.dayXP));
+    });
+
+    test('CivilDate.addDays prevents 64-bit Duration integer wraparound', () {
+      final date = CivilDate(2026, 3, 1);
+      expect(() => date.addDays(1 << 51), throwsArgumentError);
+      expect(() => date.addDays(-(1 << 51)), throwsArgumentError);
+    });
+
+    test('mondayOf and startOfIsoWeek safely clamp epoch boundary 1970-01-01', () {
+      final epoch = CivilDate(1970, 1, 1);
+      expect(epoch.startOfIsoWeek, equals(epoch));
+      expect(mondayOf(epoch), equals(epoch));
+
+      final jan4 = CivilDate(1970, 1, 4);
+      expect(jan4.startOfIsoWeek, equals(epoch));
+      expect(mondayOf(jan4), equals(epoch));
+
+      final firstMonday = CivilDate(1970, 1, 5);
+      expect(firstMonday.startOfIsoWeek, equals(firstMonday));
+      expect(mondayOf(firstMonday), equals(firstMonday));
+    });
+
+    test('evaluateStreak throws ArgumentError when both restDayHistory and plannedRestDays passed', () {
+      final date = CivilDate(2026, 3, 1);
+      expect(
+        () => evaluateStreak(
+          logs: const <DayLog>[],
+          asOfDate: date,
+          restDayHistory: RestDayHistory.empty,
+          plannedRestDays: {date},
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('ExerciseVariant validates positive weights and secondsPerRep, has value equality', () {
+      const v1 = ExerciseVariant(
+        id: 'test_ex',
+        name: 'Test',
+        category: ExerciseCategory.push,
+        weight: 2,
+        secondsPerRep: 3,
+      );
+      const v2 = ExerciseVariant(
+        id: 'test_ex',
+        name: 'Test',
+        category: ExerciseCategory.push,
+        weight: 2,
+        secondsPerRep: 3,
+      );
+      expect(v1, equals(v2));
+      expect(v1.hashCode, equals(v2.hashCode));
     });
   });
 }

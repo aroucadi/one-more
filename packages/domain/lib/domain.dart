@@ -22,4 +22,5 @@ export 'src/streak.dart'
         RestDayHistory,
         RestDayRule,
         StreakState,
-        evaluateStreak;
+        evaluateStreak,
+        evaluateStreakFromMap;

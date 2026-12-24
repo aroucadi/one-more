@@ -1,9 +1,11 @@
 import 'dart:math';
+import 'package:meta/meta.dart';
 
 /// Category of exercise movement.
 enum ExerciseCategory { push, pull }
 
 /// An exercise variant in the ONE MORE catalogue.
+@immutable
 class ExerciseVariant {
   final String id;
   final String name;
@@ -17,7 +19,9 @@ class ExerciseVariant {
     required this.category,
     required this.weight,
     this.secondsPerRep,
-  });
+  })  : assert(weight > 0, 'Weight must be strictly positive (> 0)'),
+        assert(secondsPerRep == null || secondsPerRep > 0,
+            'secondsPerRep must be strictly positive (> 0)');
 
   /// Returns true if this variant is timed/isometric (e.g. dead hang, towel hang).
   bool get isIsometric => secondsPerRep != null;
@@ -39,6 +43,20 @@ class ExerciseVariant {
     final effectiveReps = max(1, rawReps);
     return min(10000, effectiveReps);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseVariant &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          category == other.category &&
+          weight == other.weight &&
+          secondsPerRep == other.secondsPerRep;
+
+  @override
+  int get hashCode => Object.hash(id, name, category, weight, secondsPerRep);
 }
 
 /// Backwards-compatible type alias for [ExerciseVariant].

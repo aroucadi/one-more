@@ -152,56 +152,26 @@ final class RestDayHistory {
 /// Evaluates the Never Miss Twice streak automaton in O(k * r) where
 /// k = number of trained days <= asOfDate and r = number of rest-day rules.
 ///
-/// Accepts [logs] as either [Iterable<DayLog>] or [Map<CivilDate, DayLog>].
-/// Throws [ArgumentError] if duplicate dates or key/date mismatches are detected.
+/// Accepts [logs] as [Iterable<DayLog>].
+/// Throws [ArgumentError] if duplicate dates are detected or if both
+/// [restDayHistory] and [plannedRestDays] are provided.
 StreakState evaluateStreak({
-  required Object logs,
+  required Iterable<DayLog> logs,
   required CivilDate asOfDate,
   RestDayHistory? restDayHistory,
   Set<CivilDate>? plannedRestDays,
 }) {
+  if (restDayHistory != null && plannedRestDays != null) {
+    throw ArgumentError(
+      'Cannot provide both restDayHistory and plannedRestDays; use restDayHistory.',
+    );
+  }
+
   final history = restDayHistory ?? RestDayHistory.empty;
   final seenDates = <CivilDate>{};
   final trainedDates = <CivilDate>[];
 
-  final Iterable<DayLog> dayLogs;
-  if (logs is Map) {
-    for (final entry in logs.entries) {
-      if (entry.key is! CivilDate || entry.value is! DayLog) {
-        throw ArgumentError.value(
-          logs,
-          'logs',
-          'Map entries must be CivilDate keys and DayLog values',
-        );
-      }
-      final log = entry.value as DayLog;
-      if (entry.key != log.date) {
-        throw ArgumentError(
-          'Mismatched key ${entry.key} and DayLog.date ${log.date}',
-        );
-      }
-    }
-    dayLogs = logs.values.cast<DayLog>();
-  } else if (logs is Iterable) {
-    for (final item in logs) {
-      if (item is! DayLog) {
-        throw ArgumentError.value(
-          logs,
-          'logs',
-          'Iterable items must be DayLog instances',
-        );
-      }
-    }
-    dayLogs = logs.cast<DayLog>();
-  } else {
-    throw ArgumentError.value(
-      logs,
-      'logs',
-      'logs must be Iterable<DayLog> or Map<CivilDate, DayLog>',
-    );
-  }
-
-  for (final log in dayLogs) {
+  for (final log in logs) {
     if (!seenDates.add(log.date)) {
       throw ArgumentError.value(
         log.date,
@@ -262,4 +232,29 @@ StreakState evaluateStreak({
     return StreakState(chain: chain, miss: 1, flame: FlameState.dimmed);
   }
   return const StreakState(chain: 0, miss: 0, flame: FlameState.unlit);
+}
+
+/// Evaluates the streak automaton from a map of [CivilDate] keys to [DayLog] values.
+///
+/// Validates that every map key exactly matches its corresponding [DayLog.date],
+/// throwing [ArgumentError] on mismatch, before delegating to [evaluateStreak].
+StreakState evaluateStreakFromMap({
+  required Map<CivilDate, DayLog> logs,
+  required CivilDate asOfDate,
+  RestDayHistory? restDayHistory,
+  Set<CivilDate>? plannedRestDays,
+}) {
+  for (final entry in logs.entries) {
+    if (entry.key != entry.value.date) {
+      throw ArgumentError(
+        'Mismatched key ${entry.key} and DayLog.date ${entry.value.date}',
+      );
+    }
+  }
+  return evaluateStreak(
+    logs: logs.values,
+    asOfDate: asOfDate,
+    restDayHistory: restDayHistory,
+    plannedRestDays: plannedRestDays,
+  );
 }
