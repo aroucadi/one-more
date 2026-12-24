@@ -794,4 +794,178 @@ void main() {
       expect(state.flame, equals(FlameState.lit));
     });
   });
+
+  group('P0 & P1 Frontier Model Audit Invariant Assertions', () {
+    test('calculateWeekDamage on valid ISO Monday 9999-12-27 does not crash', () {
+      final monday = CivilDate(9999, 12, 27);
+      expect(monday.weekday, equals(DateTime.monday));
+      final logs = [
+        DayLog(
+          date: monday,
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+      ];
+      final damage = WeeklyMonster.calculateWeekDamage(
+        monday: monday,
+        logs: logs,
+      );
+      expect(damage, equals(100));
+    });
+
+    test('calculateWeekDamage rejects duplicate DayLog dates with ArgumentError', () {
+      final monday = CivilDate(2026, 3, 2);
+      final logs = [
+        DayLog(
+          date: monday,
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+        DayLog(
+          date: monday,
+          sets: const [WorkoutSet(exerciseId: 'pull_over', count: 10)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+      ];
+      expect(
+        () => WeeklyMonster.calculateWeekDamage(monday: monday, logs: logs),
+        throwsArgumentError,
+      );
+    });
+
+    test('evaluateStreak rejects duplicate DayLog dates with ArgumentError', () {
+      final logs = [
+        DayLog(
+          date: CivilDate(2026, 3, 1),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          goalPush: 10,
+          goalPull: 0,
+        ),
+        DayLog(
+          date: CivilDate(2026, 3, 1),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          goalPush: 10,
+          goalPull: 0,
+        ),
+      ];
+      expect(
+        () => evaluateStreak(logs: logs, asOfDate: CivilDate(2026, 3, 1)),
+        throwsArgumentError,
+      );
+    });
+
+    test('evaluateStreak rejects mismatched map key vs log.date', () {
+      final logs = {
+        CivilDate(2026, 3, 2): DayLog(
+          date: CivilDate(2026, 3, 1),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+          goalPush: 10,
+          goalPull: 0,
+        ),
+      };
+      expect(
+        () => evaluateStreak(logs: logs, asOfDate: CivilDate(2026, 3, 2)),
+        throwsArgumentError,
+      );
+    });
+
+    test('isWeekDefeated strictly enforces 7-day bound, range [0, 100], and anti-binge', () {
+      expect(() => WeeklyMonster.isWeekDefeated([400]), throwsRangeError);
+      expect(() => WeeklyMonster.isWeekDefeated([-10, 410]), throwsRangeError);
+      expect(
+        () => WeeklyMonster.isWeekDefeated(List.filled(8, 50)),
+        throwsArgumentError,
+      );
+      expect(WeeklyMonster.isWeekDefeated([100, 100, 100, 99]), isFalse);
+      expect(WeeklyMonster.isWeekDefeated([100, 100, 100, 100]), isTrue);
+    });
+
+    test('RestDayRule enforces at most 3 weekdays in ISO range 1..7', () {
+      expect(
+        () => RestDayRule(
+          effectiveFrom: CivilDate(2026, 1, 1),
+          weekdays: {1, 2, 3, 4},
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => RestDayRule(
+          effectiveFrom: CivilDate(2026, 1, 1),
+          weekdays: {0},
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => RestDayRule(
+          effectiveFrom: CivilDate(2026, 1, 1),
+          weekdays: {8},
+        ),
+        throwsArgumentError,
+      );
+      final valid = RestDayRule(
+        effectiveFrom: CivilDate(2026, 1, 1),
+        weekdays: {1, 3, 5},
+      );
+      expect(valid.weekdays, equals({1, 3, 5}));
+    });
+
+    test('RestDayHistory rejects duplicate effective dates and calculates closed intervals', () {
+      expect(
+        () => RestDayHistory([
+          RestDayRule(effectiveFrom: CivilDate(2026, 1, 1), weekdays: {1}),
+          RestDayRule(effectiveFrom: CivilDate(2026, 1, 1), weekdays: {2}),
+        ]),
+        throwsArgumentError,
+      );
+
+      final history = RestDayHistory([
+        RestDayRule(effectiveFrom: CivilDate(2026, 1, 1), weekdays: {DateTime.saturday, DateTime.sunday}),
+        RestDayRule(effectiveFrom: CivilDate(2026, 2, 1), weekdays: {DateTime.wednesday}),
+      ]);
+
+      // Jan 2026 has 5 Saturdays and 4 Sundays = 9 weekend days
+      final countJan = history.countPlannedRestDaysClosed(
+        CivilDate(2026, 1, 1),
+        CivilDate(2026, 1, 31),
+      );
+      expect(countJan, equals(9));
+
+      // Feb 2026: Feb 1 is Sunday (not in {wednesday}), Feb 4, 11, 18, 25 are Wednesdays (4 days)
+      final countFeb = history.countPlannedRestDaysClosed(
+        CivilDate(2026, 2, 1),
+        CivilDate(2026, 2, 28),
+      );
+      expect(countFeb, equals(4));
+    });
+
+    test('DayLog wraps sets with unmodifiable list', () {
+      final mutableSets = [
+        const WorkoutSet(exerciseId: 'push_std', count: 10),
+      ];
+      final log = DayLog(
+        date: CivilDate(2026, 3, 1),
+        sets: mutableSets,
+        goalPush: 10,
+        goalPull: 0,
+      );
+      expect(
+        () => (log.sets as dynamic).add(const WorkoutSet(exerciseId: 'pull_over', count: 5)),
+        throwsUnsupportedError,
+      );
+    });
+
+    test('startOfIsoWeek and mondayOf return exact ISO Monday', () {
+      // 2026-03-01 is Sunday (weekday 7); ISO Monday was 2026-02-23
+      final sunday = CivilDate(2026, 3, 1);
+      expect(sunday.startOfIsoWeek, equals(CivilDate(2026, 2, 23)));
+      expect(mondayOf(sunday), equals(CivilDate(2026, 2, 23)));
+
+      final monday = CivilDate(2026, 3, 2);
+      expect(monday.startOfIsoWeek, equals(monday));
+      expect(mondayOf(monday), equals(monday));
+    });
+  });
 }

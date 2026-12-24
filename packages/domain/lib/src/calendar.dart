@@ -1,7 +1,10 @@
+import 'package:meta/meta.dart';
+
 /// Immutable civil calendar date (YYYY-MM-DD).
 ///
 /// Validates strict Gregorian date invariants (1970..9999) and provides
 /// DST-safe integer day indexing isomorphic to [compareTo].
+@immutable
 class CivilDate implements Comparable<CivilDate> {
   final int year;
   final int month;
@@ -105,6 +108,9 @@ class CivilDate implements Comparable<CivilDate> {
   /// Day of the week: 1 = Monday, 7 = Sunday (matching DateTime.monday..sunday).
   int get weekday => DateTime.utc(year, month, day).weekday;
 
+  /// The ISO Monday corresponding to the start of this date's ISO week.
+  CivilDate get startOfIsoWeek => addDays(-(weekday - 1));
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -128,3 +134,6 @@ class CivilDate implements Comparable<CivilDate> {
   String toString() =>
       '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
 }
+
+/// Helper function to get the ISO Monday of any [CivilDate].
+CivilDate mondayOf(CivilDate date) => date.startOfIsoWeek;

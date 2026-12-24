@@ -1,53 +1,33 @@
-# Source control & CI
-.git
-.github
+# Git & VCS
+.git/
+.gitignore
 
-# Build outputs & caches
-**/build/
-**/.dart_tool/
-dist/
-dist-ssr/
-node_modules/
-coverage/
-.nyc_output/
+# Flutter / Dart build artifacts
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
 
-# Non-web target platforms & tests (reduces Docker build context)
-android/
-ios/
-macos/
-linux/
-windows/
-test/
-
-# Documentation & non-runtime assets (prevents Docker layer cache busting)
-docs/
-*.md
-LICENSE*
-Dockerfile*
-docker-compose*
-
-# IDE & OS artifacts
-.vscode/
+# IDE & Editor files
 .idea/
-.DS_Store
-Thumbs.db
-*.local
-*.log
+.vscode/
+*.iml
 
-# Secrets, keys, and credentials
-.env*
+# Tests & docs
+**/test/
+docs/
+**/*.md
+REUSE.toml
+dart_test.yaml
+firestore.indexes.json
+firestore.rules
+
+# Environment files
+.env
+.env.*
 env.json
-!.env.example
-!env.example.json
-**/*.pem
-**/*.key
-**/*.p12
-**/*.pfx
-**/*.jks
-**/*.keystore
-**/key.properties
-**/service-account*.json
-**/google-services.json
-**/GoogleService-Info.plist
-**/firebase_options.dart
-.firebase/
+env.example.json
+
+# Web local dev files
+web/local/

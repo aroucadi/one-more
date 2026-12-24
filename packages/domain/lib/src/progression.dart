@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:meta/meta.dart';
 
 import 'calendar.dart';
 import 'catalogue.dart';
@@ -6,13 +7,17 @@ import 'catalogue.dart';
 /// Maximum allowed daily goal repetitions to prevent numeric overflow.
 const int maxDailyGoalReps = 10000;
 
-/// Maximum allowed single-set or aggregated repetitions to prevent numeric overflow.
-const int maxSetReps = 10000;
+/// Maximum allowed single-set or daily repetitions to prevent numeric overflow.
+const int maxDailyReps = 10000;
+
+/// Backwards-compatible alias for [maxDailyReps].
+const int maxSetReps = maxDailyReps;
 
 /// Rank tiers representing trainee progression.
 enum Rank { spark, ember, flame, blaze, comet, star }
 
 /// A logged set for a specific exercise and repetition count.
+@immutable
 class WorkoutSet {
   final String exerciseId;
   final int count;
@@ -21,6 +26,17 @@ class WorkoutSet {
     required this.exerciseId,
     required this.count,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutSet &&
+          runtimeType == other.runtimeType &&
+          exerciseId == other.exerciseId &&
+          count == other.count;
+
+  @override
+  int get hashCode => Object.hash(exerciseId, count);
 }
 
 /// Pure integer square root via Newton-Raphson iteration.
@@ -60,18 +76,19 @@ Rank calculateRank(int level) {
 }
 
 /// Daily training log containing sets performed and daily goals.
+@immutable
 class DayLog {
   final CivilDate date;
   final List<WorkoutSet> sets;
   final int goalPush;
   final int goalPull;
 
-  const DayLog({
+  DayLog({
     required this.date,
-    required this.sets,
+    required List<WorkoutSet> sets,
     required this.goalPush,
     required this.goalPull,
-  });
+  }) : sets = List<WorkoutSet>.unmodifiable(sets);
 
   /// Sanitized and clamped push goal: `goalPush.clamp(1, maxDailyGoalReps)`.
   int get effectiveGoalPush => goalPush.clamp(1, maxDailyGoalReps);
@@ -84,13 +101,13 @@ class DayLog {
     var total = 0;
     for (final s in sets) {
       if (s.count <= 0) continue;
-      final clampedCount = min(s.count, maxSetReps);
+      final clampedCount = min(s.count, maxDailyReps);
       final ex = exerciseCatalogue[s.exerciseId];
       if (ex != null && ex.category == ExerciseCategory.push) {
         total += clampedCount;
       }
     }
-    return min(total, maxSetReps);
+    return min(total, maxDailyReps);
   }
 
   /// Total repetitions completed for pull exercises (ignoring unknown IDs and clamped).
@@ -98,13 +115,13 @@ class DayLog {
     var total = 0;
     for (final s in sets) {
       if (s.count <= 0) continue;
-      final clampedCount = min(s.count, maxSetReps);
+      final clampedCount = min(s.count, maxDailyReps);
       final ex = exerciseCatalogue[s.exerciseId];
       if (ex != null && ex.category == ExerciseCategory.pull) {
         total += clampedCount;
       }
     }
-    return min(total, maxSetReps);
+    return min(total, maxDailyReps);
   }
 
   /// A day is trained if total valid reps > 0.
@@ -122,12 +139,12 @@ class DayLog {
   }
 
   /// Raw XP earned from repetitions:
-  /// `repXP = sum(min(count, maxSetReps) * catalogue[exerciseId].weight)`
+  /// `repXP = sum(min(count, maxDailyReps) * catalogue[exerciseId].weight)`
   int get repXP {
     var total = 0;
     for (final s in sets) {
       if (s.count <= 0) continue;
-      final clampedCount = min(s.count, maxSetReps);
+      final clampedCount = min(s.count, maxDailyReps);
       final ex = exerciseCatalogue[s.exerciseId];
       if (ex != null) {
         total += clampedCount * ex.weight;
@@ -147,20 +164,35 @@ class DayLog {
 
   /// Stars earned for this day:
   /// - 0 stars: not trained
-  /// - 1 star: trained
-  /// - 2 stars: trained AND both goals met (`totalPushReps >= effectiveGoalPush && totalPullReps >= effectiveGoalPull`)
-  ///   (A goal of 0 for pull is met only when trained == true)
-  /// - 3 stars: 2 stars achieved AND user logged at least 2 distinct exercise IDs
+  /// - 1 star: trained (at least 1 valid rep completed)
+  /// - 2 stars: reached daily goals (push >= goalPush AND pull >= goalPull)
+  /// - 3 stars: reached goals AND logged at least 2 distinct exercise variants
   int get stars {
     if (!trained) return 0;
-    final pushGoalMet = totalPushReps >= effectiveGoalPush;
-    final pullGoalMet = totalPullReps >= effectiveGoalPull;
-    if (!pushGoalMet || !pullGoalMet) {
-      return 1;
+
+    final pushMet = totalPushReps >= effectiveGoalPush;
+    final pullMet = effectiveGoalPull == 0 || totalPullReps >= effectiveGoalPull;
+
+    if (pushMet && pullMet) {
+      if (distinctExerciseIds.length >= 2) {
+        return 3;
+      }
+      return 2;
     }
-    if (distinctExerciseIds.length >= 2) {
-      return 3;
-    }
-    return 2;
+
+    return 1;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DayLog &&
+          runtimeType == other.runtimeType &&
+          date == other.date &&
+          goalPush == other.goalPush &&
+          goalPull == other.goalPull &&
+          sets.length == other.sets.length;
+
+  @override
+  int get hashCode => Object.hash(date, goalPush, goalPull, sets.length);
 }

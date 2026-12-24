@@ -32,5 +32,5 @@
 ---
 
 ## 3. Interactive Studio & Artifact Location
-* **Master Campaign Production Pack:** `C:\Users\rouca\.gemini\antigravity\brain\a60405ec-8f9e-4803-bd56-5ad50494ff4f\ONE_MORE_VIRAL_CAMPAIGN_PRODUCTION_PACK.md`
-* **Interactive Campaign Studio UI:** `C:\Users\rouca\.gemini\antigravity\brain\a60405ec-8f9e-4803-bd56-5ad50494ff4f\one_more_viral_campaign_studio.html`
+* **Master Campaign Production Pack:** `docs/notes/ONE_MORE_VIRAL_CAMPAIGN_PRODUCTION_PACK.md`
+* **Interactive Campaign Studio UI:** `docs/notes/one_more_viral_campaign_studio.html`

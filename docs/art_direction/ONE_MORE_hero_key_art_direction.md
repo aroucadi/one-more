@@ -4,7 +4,7 @@
 > **Creative Director**: Nano Banana 3 Principal Designer (`gemini-nano-banana-3`)  
 > **🏆 Champion Hero Key Visual**: [`one_more_bald_hero_split.png`](./one_more_bald_hero_split.png) — The "1 Push-Up" to "LIMITER BREAK" Split Panel  
 > **Companion Atmospheric Variant**: [`one_more_hero_key_art.png`](./one_more_hero_key_art.png) — Ren at Violet Dusk  
-> **Source Specification**: [ONE_MORE_product_spec.md](file:///d:/rouca/DVM/workPlace/one_more/ONE_MORE_product_spec.md)
+> **Source Specification**: [ONE_MORE_product_spec.md](../../ONE_MORE_product_spec.md)
 
 ---
 
@@ -28,7 +28,7 @@ This contrast is the psychological heart of *ONE MORE*:
 
 ```mermaid
 flowchart LR
-    Habit["1 Atomic Rep<br/>(Chibi Saitama on phone)"] --> Slash["Jagged Manga Lightning Slash"]
+    Habit["1 Atomic Rep<br/>(Chibi Ren on phone)"] --> Slash["Jagged Manga Lightning Slash"]
     Slash --> Limiter["LIMITER BREAK<br/>(Concrete-shattering push-up)"]
     Limiter --> AppEngine["ONE MORE Habit Loop"]
 ```

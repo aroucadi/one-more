@@ -3,7 +3,7 @@
 > **Project Target**: *ONE MORE* — Multi-Platform Flutter App (Web PWA, iOS, Android, Desktop)  
 > **Creative Director**: Nano Banana 3 Principal Designer (`gemini-nano-banana-3`)  
 > **Performance Problem**: Masking Flutter Web's CanvasKit cold-start (~2MB download) with an instant interactive 2.5D parallax splash loader.  
-> **Source Specification**: [ONE_MORE_product_spec.md](file:///d:/rouca/DVM/workPlace/one_more/ONE_MORE_product_spec.md)
+> **Source Specification**: [ONE_MORE_product_spec.md](../../ONE_MORE_product_spec.md)
 
 ---
 

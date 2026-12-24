@@ -3,7 +3,7 @@
 > **Project Target**: *ONE MORE* — Physical Merch, In-App Habit Badges & Stickers  
 > **Creative Director**: Nano Banana 3 Principal Designer (`gemini-nano-banana-3`)  
 > **Core Behavioral Mechanic**: The *Never Miss Twice* Flame — Missed days never lower level or break streaks; they only dim the flame until the next rep.  
-> **Source Specification**: [ONE_MORE_product_spec.md](file:///d:/rouca/DVM/workPlace/one_more/ONE_MORE_product_spec.md)
+> **Source Specification**: [ONE_MORE_product_spec.md](../../ONE_MORE_product_spec.md)
 
 ---
 

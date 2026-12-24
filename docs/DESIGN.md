@@ -1,131 +1,53 @@
 ---
 name: ONE MORE
 colors:
-  surface: '#12131a'
-  surface-dim: '#12131a'
-  surface-bright: '#383941'
-  surface-container-lowest: '#0d0e15'
-  surface-container-low: '#1a1b22'
-  surface-container: '#1e1f26'
-  surface-container-high: '#292931'
-  surface-container-highest: '#34343c'
-  on-surface: '#e3e1ec'
-  on-surface-variant: '#dfc0b5'
-  inverse-surface: '#e3e1ec'
-  inverse-on-surface: '#2f3038'
-  outline: '#a78b81'
-  outline-variant: '#58423a'
-  surface-tint: '#ffb59a'
-  primary: '#ffb59a'
-  on-primary: '#5b1b00'
-  primary-container: '#ff7a45'
-  on-primary-container: '#672000'
-  inverse-primary: '#a73a05'
-  secondary: '#4fdbcc'
-  on-secondary: '#003732'
-  secondary-container: '#00b1a3'
-  on-secondary-container: '#003d37'
-  tertiary: '#f4bf32'
-  on-tertiary: '#3f2e00'
-  tertiary-container: '#ca9a00'
-  on-tertiary-container: '#483500'
-  error: '#ffb4ab'
-  on-error: '#690005'
-  error-container: '#93000a'
-  on-error-container: '#ffdad6'
-  primary-fixed: '#ffdbcf'
-  primary-fixed-dim: '#ffb59a'
-  on-primary-fixed: '#380d00'
-  on-primary-fixed-variant: '#802900'
-  secondary-fixed: '#70f8e8'
-  secondary-fixed-dim: '#4fdbcc'
-  on-secondary-fixed: '#00201d'
+  surface: '#12131A'
+  surface-dim: '#12131A'
+  surface-bright: '#2E334D'
+  surface-container-lowest: '#090A0F'
+  surface-container-low: '#141622'
+  surface-container: '#1E2030'
+  surface-container-high: '#25283D'
+  surface-container-highest: '#2E334D'
+  on-surface: '#F5F3EE'
+  on-surface-variant: '#B0B4C8'
+  inverse-surface: '#F5F3EE'
+  inverse-on-surface: '#12131A'
+  outline: '#2E334D'
+  outline-variant: '#1E2030'
+  surface-tint: '#FF7A45'
+  primary: '#FF7A45'
+  on-primary: '#090A0F'
+  primary-container: '#FF7A45'
+  on-primary-container: '#090A0F'
+  inverse-primary: '#FFB59A'
+  secondary: '#2EC4B6'
+  on-secondary: '#090A0F'
+  secondary-container: '#2EC4B6'
+  on-secondary-container: '#090A0F'
+  tertiary: '#FFC93C'
+  on-tertiary: '#090A0F'
+  tertiary-container: '#FFC93C'
+  on-tertiary-container: '#090A0F'
+  error: '#FF4D4D'
+  on-error: '#090A0F'
+  error-container: '#800000'
+  on-error-container: '#FFD6D6'
+  primary-fixed: '#FF7A45'
+  primary-fixed-dim: '#FFB59A'
+  on-primary-fixed: '#090A0F'
+  on-primary-fixed-variant: '#5B1B00'
+  secondary-fixed: '#2EC4B6'
+  secondary-fixed-dim: '#70F8E8'
+  on-secondary-fixed: '#090A0F'
   on-secondary-fixed-variant: '#005049'
-  tertiary-fixed: '#ffdf9a'
-  tertiary-fixed-dim: '#f4bf32'
-  on-tertiary-fixed: '#251a00'
-  on-tertiary-fixed-variant: '#5a4300'
-  background: '#12131a'
-  on-background: '#e3e1ec'
-  surface-variant: '#34343c'
-typography:
-  headline-lg:
-    fontFamily: Bricolage Grotesque
-    fontSize: 40px
-    fontWeight: '800'
-    lineHeight: 44px
-    letterSpacing: -0.02em
-  headline-lg-mobile:
-    fontFamily: Bricolage Grotesque
-    fontSize: 32px
-    fontWeight: '800'
-    lineHeight: 36px
-    letterSpacing: -0.02em
-  headline-md:
-    fontFamily: Bricolage Grotesque
-    fontSize: 26px
-    fontWeight: '700'
-    lineHeight: 30px
-    letterSpacing: -0.01em
-  headline-sm:
-    fontFamily: Bricolage Grotesque
-    fontSize: 20px
-    fontWeight: '700'
-    lineHeight: 24px
-  title-lg:
-    fontFamily: Bricolage Grotesque
-    fontSize: 18px
-    fontWeight: '600'
-    lineHeight: 22px
-  body-lg:
-    fontFamily: DM Sans
-    fontSize: 16px
-    fontWeight: '400'
-    lineHeight: 24px
-  body-md:
-    fontFamily: DM Sans
-    fontSize: 14px
-    fontWeight: '400'
-    lineHeight: 20px
-  body-sm:
-    fontFamily: DM Sans
-    fontSize: 12px
-    fontWeight: '400'
-    lineHeight: 16px
-  label-lg:
-    fontFamily: JetBrains Mono
-    fontSize: 14px
-    fontWeight: '700'
-    lineHeight: 18px
-    letterSpacing: 0.04em
-  label-md:
-    fontFamily: JetBrains Mono
-    fontSize: 12px
-    fontWeight: '600'
-    lineHeight: 16px
-    letterSpacing: 0.05em
-  label-sm:
-    fontFamily: JetBrains Mono
-    fontSize: 10px
-    fontWeight: '600'
-    lineHeight: 14px
-    letterSpacing: 0.06em
-rounded:
-  sm: 0.125rem
-  DEFAULT: 0.25rem
-  md: 0.375rem
-  lg: 0.5rem
-  xl: 0.75rem
-  full: 9999px
-spacing:
-  gutter: 0.75rem
-  margin: 1rem
-  space-xs: 0.25rem
-  space-sm: 0.5rem
-  space-md: 1rem
-  space-lg: 1.5rem
-  space-xl: 2rem
----
+  tertiary-fixed: '#FFC93C'
+  tertiary-fixed-dim: '#FFDF9A'
+  on-tertiary-fixed: '#090A0F'
+  on-tertiary-fixed-variant: '#5A4300'
+  background: '#12131A'
+  on-background: '#F5F3EE'
+  surface-variant: '#1E2030'
 
 ## Brand & Style
 
@@ -189,7 +111,7 @@ The visual design benchmark for all Flutter screens is the **Chapter 1 Daily Sta
 | | PANEL 01 // SHATTER                                           | |
 | +---------------------------------------------------------------+ |
 +-------------------------------------------------------------------+
-| [ PUSH 100 (active) ] [ SIT 100 ] [ SQUAT 100 ] [ RUN 10K ]       |
+| [ PUSH (active) ] [ PULL ]       |
 +-------------------------------------------------------------------+
 | PUSH 100 // TARGET                                       SET 04   |
 |                             100 REPS                              |
@@ -208,7 +130,7 @@ The visual design benchmark for all Flutter screens is the **Chapter 1 Daily Sta
 ### Key UI Pillars to Implement in Flutter:
 1. **Header & Flame Telemetry:** Top app bar displays the trainee avatar, bold "ONE MORE" brand, and the golden/orange streak flame pill (`14D`).
 2. **Arc & Chapter Card:** Monospace metadata header (`ARC 01 // LIMITER BREAK | DAY 14`) above bold grotesque chapter title.
-3. **Manga Narrative Hero Panel:** Inked panel border with halftone texture, showcasing the serialized training story panel (`PANEL 01 // SHATTER`). The canonical hero graphic anchored here is the **Limiter Break Split Panel** ([`assets/one_more_bald_hero_split.png`](../assets/one_more_bald_hero_split.png)), displaying the deadpan chibi 1-push-up tap on the left and the concrete-shattering LIMITER BREAK explosion on the right.
+3. **Manga Narrative Hero Panel:** Inked panel border with halftone texture, showcasing the serialized training story panel (`PANEL 01 // SHATTER`). The canonical hero graphic anchored here is the **Limiter Break Split Panel** ([`assets/one_more_ren_split.png`](../assets/one_more_ren_split.png)), displaying the deadpan chibi Ren 1-push-up tap on the left and the concrete-shattering LIMITER BREAK explosion on the right.
 4. **Target Selector Grid:** High-contrast horizontal pill tabs for quick exercise switching, highlighting the active target in Flame Orange (`#FF7A45`).
 5. **3-Tap Rep Dial Card:** Tabular rep readout with rapid increment buttons (`+1`, `+10`, `+25`), allowing instant logging with zero typing friction.
 6. **Kinetic CTA Button:** Full-width high-impact button with diagonal orange stripes and manga onomatopoeia (`⚡ DOON! LOG STAMINA`) that depresses with a physical tactile 2px offset on tap.

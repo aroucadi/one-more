@@ -28,7 +28,7 @@ The ultimate mascot and visual North Star of this psychology is embodied in [`on
 +─────────────────────────────────────────┳─────────────────────────────────────────+
 │       ATOMIC HABIT REALITY (LEFT)       ┃     SHŌNEN TRANSMUTATION (RIGHT)        │
 │                                         ┃                                         │
-│   Casual deadpan Saitama on mat         ┃   Earth-shattering push-up lockout,     │
+│   Casual deadpan Ren on mat         ┃   Earth-shattering push-up lockout,     │
 │   Tapping "1 PUSH-UP" on phone (ポクッ)  ┃   concrete exploding, veins bulging:    │
 │   Zero friction, 10 seconds, low bar    ┃   "LIMITER BREAK!"                      │
 +─────────────────────────────────────────┻─────────────────────────────────────────+
@@ -241,7 +241,7 @@ The *Stamina Engine* extends beyond mobile screens into a unified distribution f
 | :--- | :--- | :--- |
 | **Hero UI Screen (PNG)** | `assets/stitch/stitch_one_more_chapter1_stamina.png` | Primary Flutter frontend design benchmark |
 | **Web Stitch Screen (HTML)** | `assets/stitch/stitch_one_more_chapter1_stamina_local.html` | In-browser prototype and visual reference |
-| **Companion Stamina Engine** | `assets/stitch/stitch_saitama_stamina_engine.png` | High-density logging and telemetry variant |
+| **Companion Stamina Engine** | `assets/stitch/stitch_ren_stamina_engine.png` | High-density logging and telemetry variant |
 | **Editorial Print Broadsides** | `editorial_print/one_more_master_broadside.pdf` | High-DPI physical wall posters for offline gym cues |
 | **Unified Showcase Hub** | `experience_hub.html` | Browser-based interactive hub demonstrating all panels |
 | **Viral Carousel Deck** | `carousel_deck.html` | 6-slide Instagram/social education & conversion deck |
