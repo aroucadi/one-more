@@ -35,6 +35,8 @@ class WeeklyMonster {
   /// Calculates total damage for a week (Monday to Sunday) given the week's [monday]
   /// and the collection of daily [logs].
   ///
+  /// If [asOfDate] is provided, only days on or before [asOfDate] are included in the calculation.
+  ///
   /// Invariants:
   /// - [monday] must be an ISO Monday (`monday.weekday == 1`), otherwise throws [ArgumentError].
   /// - Ignores logs outside the 7-day Monday..Sunday window.
@@ -42,6 +44,7 @@ class WeeklyMonster {
   static int calculateWeekDamage({
     required CivilDate monday,
     required Iterable<DayLog> logs,
+    CivilDate? asOfDate,
   }) {
     if (monday.weekday != DateTime.monday) {
       throw ArgumentError.value(
@@ -62,6 +65,7 @@ class WeeklyMonster {
     var totalDamage = 0;
     for (var i = 0; i < 7; i++) {
       final d = monday.addDays(i);
+      if (asOfDate != null && d.compareTo(asOfDate) > 0) continue;
       final log = dayLogsByDate[d];
       if (log == null) continue;
       totalDamage += calculateDayDamage(
