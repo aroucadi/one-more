@@ -1138,7 +1138,14 @@ void main() {
     test('evaluateStreak handles plannedRestDays on pre-epoch boundary dates without crashing', () {
       final epochStart = CivilDate(1970, 1, 1);
       final state = evaluateStreak(
-        logs: [DayLog(date: epochStart, pushReps: 10, pullReps: 10)],
+        logs: [
+          DayLog(
+            date: epochStart,
+            sets: const [WorkoutSet(exerciseId: 'push_std', count: 10)],
+            goalPush: 10,
+            goalPull: 0,
+          ),
+        ],
         asOfDate: epochStart,
         plannedRestDays: {CivilDate(1970, 1, 2)},
       );
@@ -1153,8 +1160,18 @@ void main() {
       ]);
 
       final logs = [
-        DayLog(date: CivilDate(2026, 3, 3), pushReps: 20, pullReps: 10),
-        DayLog(date: CivilDate(2026, 3, 5), pushReps: 15, pullReps: 15),
+        DayLog(
+          date: CivilDate(2026, 3, 3),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 20)],
+          goalPush: 20,
+          goalPull: 0,
+        ),
+        DayLog(
+          date: CivilDate(2026, 3, 5),
+          sets: const [WorkoutSet(exerciseId: 'push_std', count: 15)],
+          goalPush: 15,
+          goalPull: 0,
+        ),
       ];
       final state = evaluateStreak(
         logs: logs,
