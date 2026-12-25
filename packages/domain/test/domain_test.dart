@@ -1178,7 +1178,7 @@ void main() {
         asOfDate: CivilDate(2026, 3, 5),
         restDayHistory: history,
       );
-      expect(state.chain, equals(3));
+      expect(state.chain, equals(2)); // Tue (1), Wed planned rest preserves chain, Thu (2)
       expect(state.flame, equals(FlameState.lit));
     });
   });
