@@ -1128,9 +1128,9 @@ void main() {
     });
 
     test('RestDayRule equality and hashCode obey unordered set contract', () {
-      final date = CivilDate(2026, 1, 1);
-      final rule1 = RestDayRule(effectiveFrom: date, weekdays: {1, 3});
-      final rule2 = RestDayRule(effectiveFrom: date, weekdays: {3, 1});
+      final monday = CivilDate(2026, 1, 5); // ISO Monday (Spec §5.1)
+      final rule1 = RestDayRule(effectiveFrom: monday, weekdays: {1, 3});
+      final rule2 = RestDayRule(effectiveFrom: monday, weekdays: {3, 1});
       expect(rule1, equals(rule2));
       expect(rule1.hashCode, equals(rule2.hashCode));
     });
@@ -1155,8 +1155,8 @@ void main() {
 
     test('evaluateStreak with multi-rule RestDayHistory correctly applies rule transitions', () {
       final history = RestDayHistory([
-        RestDayRule(effectiveFrom: CivilDate(2026, 3, 1), weekdays: {3}),
-        RestDayRule(effectiveFrom: CivilDate(2026, 3, 10), weekdays: {4}),
+        RestDayRule(effectiveFrom: CivilDate(2026, 3, 2), weekdays: {3}),
+        RestDayRule(effectiveFrom: CivilDate(2026, 3, 9), weekdays: {4}),
       ]);
 
       final logs = [
