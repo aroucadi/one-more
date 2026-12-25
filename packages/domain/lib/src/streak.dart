@@ -81,7 +81,8 @@ final class RestDayRule {
           weekdays.containsAll(other.weekdays);
 
   @override
-  int get hashCode => Object.hash(effectiveFrom, Object.hashAll(weekdays));
+  int get hashCode =>
+      Object.hash(effectiveFrom, Object.hashAllUnordered(weekdays));
 }
 
 /// Ordered effective-dated rest-day schedule (Spec §7.5).
@@ -177,18 +178,18 @@ StreakState evaluateStreak({
   List<CivilDate>? sortedPlannedRestDays;
   if (plannedRestDays != null && plannedRestDays.isNotEmpty) {
     sortedPlannedRestDays = plannedRestDays.toList()..sort();
-    final weekCounts = <CivilDate, int>{};
+    final weekCounts = <int, int>{};
     for (final d in sortedPlannedRestDays) {
-      final mon = d.startOfIsoWeek;
-      final count = (weekCounts[mon] ?? 0) + 1;
+      final weekBucket = (d.dayIndex + 3) ~/ 7;
+      final count = (weekCounts[weekBucket] ?? 0) + 1;
       if (count > 3) {
         throw ArgumentError.value(
           d,
           'plannedRestDays',
-          'At most 3 planned rest days per ISO week are permitted (Spec §5.1). Week of $mon has $count.',
+          'At most 3 planned rest days per ISO week are permitted (Spec §5.1). Week bucket $weekBucket has $count.',
         );
       }
-      weekCounts[mon] = count;
+      weekCounts[weekBucket] = count;
     }
   }
 

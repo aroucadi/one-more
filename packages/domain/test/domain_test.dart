@@ -531,8 +531,8 @@ void main() {
       );
     });
 
-    test('eliminates 64-bit integer overflow on huge goals and reps', () {
-      const maxInt = 0x7fffffffffffffff;
+    test('eliminates integer overflow on huge goals and reps (cross-platform safe)', () {
+      const maxInt = 9007199254740991; // 2^53 - 1 (JS safe integer limit)
       final damage = WeeklyMonster.calculateDayDamage(
         pushReps: maxInt,
         pullReps: maxInt,
@@ -1125,6 +1125,44 @@ void main() {
       );
       expect(v1, equals(v2));
       expect(v1.hashCode, equals(v2.hashCode));
+    });
+
+    test('RestDayRule equality and hashCode obey unordered set contract', () {
+      final date = CivilDate(2026, 1, 1);
+      final rule1 = RestDayRule(effectiveFrom: date, weekdays: {1, 3});
+      final rule2 = RestDayRule(effectiveFrom: date, weekdays: {3, 1});
+      expect(rule1, equals(rule2));
+      expect(rule1.hashCode, equals(rule2.hashCode));
+    });
+
+    test('evaluateStreak handles plannedRestDays on pre-epoch boundary dates without crashing', () {
+      final epochStart = CivilDate(1970, 1, 1);
+      final state = evaluateStreak(
+        logs: [DayLog(date: epochStart, pushReps: 10, pullReps: 10)],
+        asOfDate: epochStart,
+        plannedRestDays: {CivilDate(1970, 1, 2)},
+      );
+      expect(state.chain, equals(1));
+      expect(state.flame, equals(FlameState.lit));
+    });
+
+    test('evaluateStreak with multi-rule RestDayHistory correctly applies rule transitions', () {
+      final history = RestDayHistory([
+        RestDayRule(effectiveFrom: CivilDate(2026, 3, 1), weekdays: {3}),
+        RestDayRule(effectiveFrom: CivilDate(2026, 3, 10), weekdays: {4}),
+      ]);
+
+      final logs = [
+        DayLog(date: CivilDate(2026, 3, 3), pushReps: 20, pullReps: 10),
+        DayLog(date: CivilDate(2026, 3, 5), pushReps: 15, pullReps: 15),
+      ];
+      final state = evaluateStreak(
+        logs: logs,
+        asOfDate: CivilDate(2026, 3, 5),
+        restDayHistory: history,
+      );
+      expect(state.chain, equals(3));
+      expect(state.flame, equals(FlameState.lit));
     });
   });
 }
