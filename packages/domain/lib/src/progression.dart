@@ -3,11 +3,17 @@ import 'dart:math';
 import 'calendar.dart';
 import 'catalogue.dart';
 
+export 'catalogue.dart'
+    show Exercise, ExerciseCategory, ExerciseVariant, exerciseCatalogue;
+
 /// Maximum allowed daily goal repetitions to prevent numeric overflow.
 const int maxDailyGoalReps = 10000;
 
 /// Maximum allowed single-set or aggregated repetitions to prevent numeric overflow.
 const int maxSetReps = 10000;
+
+/// Saturating commutative monoid upper bound on daily rep XP.
+const int maxDailyRepXP = 130000;
 
 /// Rank tiers representing trainee progression.
 enum Rank { spark, ember, flame, blaze, comet, star }
@@ -21,6 +27,20 @@ class WorkoutSet {
     required this.exerciseId,
     required this.count,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutSet &&
+          runtimeType == other.runtimeType &&
+          exerciseId == other.exerciseId &&
+          count == other.count;
+
+  @override
+  int get hashCode => Object.hash(exerciseId, count);
+
+  @override
+  String toString() => 'WorkoutSet(exerciseId: $exerciseId, count: $count)';
 }
 
 /// Pure integer square root via Newton-Raphson iteration.
@@ -61,17 +81,20 @@ Rank calculateRank(int level) {
 
 /// Daily training log containing sets performed and daily goals.
 class DayLog {
+  /// Saturating commutative monoid upper bound on daily rep XP.
+  static const int maxDailyRepXP = 130000;
+
   final CivilDate date;
   final List<WorkoutSet> sets;
   final int goalPush;
   final int goalPull;
 
-  const DayLog({
+  DayLog({
     required this.date,
-    required this.sets,
+    required List<WorkoutSet> sets,
     required this.goalPush,
     required this.goalPull,
-  });
+  }) : sets = List.unmodifiable(sets);
 
   /// Sanitized and clamped push goal: `goalPush.clamp(1, maxDailyGoalReps)`.
   int get effectiveGoalPush => goalPush.clamp(1, maxDailyGoalReps);
@@ -87,10 +110,10 @@ class DayLog {
       final clampedCount = min(s.count, maxSetReps);
       final ex = exerciseCatalogue[s.exerciseId];
       if (ex != null && ex.category == ExerciseCategory.push) {
-        total += clampedCount;
+        total = min(maxSetReps, total + clampedCount);
       }
     }
-    return min(total, maxSetReps);
+    return total;
   }
 
   /// Total repetitions completed for pull exercises (ignoring unknown IDs and clamped).
@@ -101,10 +124,10 @@ class DayLog {
       final clampedCount = min(s.count, maxSetReps);
       final ex = exerciseCatalogue[s.exerciseId];
       if (ex != null && ex.category == ExerciseCategory.pull) {
-        total += clampedCount;
+        total = min(maxSetReps, total + clampedCount);
       }
     }
-    return min(total, maxSetReps);
+    return total;
   }
 
   /// A day is trained if total valid reps > 0.
@@ -121,8 +144,8 @@ class DayLog {
     return result;
   }
 
-  /// Raw XP earned from repetitions:
-  /// `repXP = sum(min(count, maxSetReps) * catalogue[exerciseId].weight)`
+  /// Saturating commutative monoid rep XP:
+  /// `repXP = min(maxDailyRepXP, repXP + min(set.count, 10000) * weight)`
   int get repXP {
     var total = 0;
     for (final s in sets) {
@@ -130,7 +153,7 @@ class DayLog {
       final clampedCount = min(s.count, maxSetReps);
       final ex = exerciseCatalogue[s.exerciseId];
       if (ex != null) {
-        total += clampedCount * ex.weight;
+        total = min(maxDailyRepXP, total + clampedCount * ex.weight);
       }
     }
     return total;
@@ -163,4 +186,32 @@ class DayLog {
     }
     return 2;
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! DayLog || runtimeType != other.runtimeType) return false;
+    if (date != other.date ||
+        goalPush != other.goalPush ||
+        goalPull != other.goalPull ||
+        sets.length != other.sets.length) {
+      return false;
+    }
+    for (var i = 0; i < sets.length; i++) {
+      if (sets[i] != other.sets[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        date,
+        Object.hashAll(sets),
+        goalPush,
+        goalPull,
+      );
+
+  @override
+  String toString() =>
+      'DayLog(date: $date, sets: $sets, goalPush: $goalPush, goalPull: $goalPull)';
 }

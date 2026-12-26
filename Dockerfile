@@ -1,4 +1,11 @@
 # syntax=docker/dockerfile:1.7
+FROM dart:3.6 AS domain-verify
+WORKDIR /app
+COPY . .
+RUN dart pub get
+RUN dart analyze --fatal-infos packages/domain
+RUN dart test packages/domain/test/domain_test.dart
+
 FROM ghcr.io/cirruslabs/flutter:3.27.4 AS build
 WORKDIR /app
 

@@ -105,6 +105,12 @@ class CivilDate implements Comparable<CivilDate> {
   /// Day of the week: 1 = Monday, 7 = Sunday (matching DateTime.monday..sunday).
   int get weekday => DateTime.utc(year, month, day).weekday;
 
+  /// Returns true if this date is strictly after [other].
+  bool isAfter(CivilDate other) => dayIndex > other.dayIndex;
+
+  /// Returns true if this date is strictly before [other].
+  bool isBefore(CivilDate other) => dayIndex < other.dayIndex;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
