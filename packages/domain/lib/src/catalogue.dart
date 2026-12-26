@@ -4,14 +4,14 @@ import 'dart:math';
 enum ExerciseCategory { push, pull }
 
 /// An exercise variant in the ONE MORE catalogue.
-class ExerciseVariant {
+class Exercise {
   final String id;
   final String name;
   final ExerciseCategory category;
   final int weight;
   final int? secondsPerRep;
 
-  const ExerciseVariant({
+  const Exercise({
     required this.id,
     required this.name,
     required this.category,
@@ -39,10 +39,28 @@ class ExerciseVariant {
     final effectiveReps = max(1, rawReps);
     return min(10000, effectiveReps);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Exercise &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          category == other.category &&
+          weight == other.weight &&
+          secondsPerRep == other.secondsPerRep;
+
+  @override
+  int get hashCode => Object.hash(id, name, category, weight, secondsPerRep);
+
+  @override
+  String toString() =>
+      'Exercise(id: $id, name: $name, category: $category, weight: $weight)';
 }
 
-/// Backwards-compatible type alias for [ExerciseVariant].
-typedef Exercise = ExerciseVariant;
+/// Type alias for [Exercise].
+typedef ExerciseVariant = Exercise;
 
 /// The complete authoritative catalogue of all 28 exercise variants from Spec §6.
 ///
