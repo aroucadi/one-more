@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="ONE MORE — Inked Manga Micro-Habit Tracker & Calisthenics Engine. Never Miss Twice.">
+  <meta name="theme-color" content="#12131A">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="ONE MORE">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>ONE MORE // The Law of Limiter Break</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Raw CSS Manga Screentone Splash Screen (Zero-Flicker Cold Load) */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #12131A;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    #manga-splash {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #1E2030 0%, #12131A 100%);
+      transition: opacity 0.4s ease-out;
+    }
+
+    .splash-container {
+      text-align: center;
+      padding: 24px;
+    }
+
+    .splash-badge {
+      display: inline-block;
+      background: #FF4D00;
+      color: #0D0E15;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 2px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .splash-title {
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      text-shadow: 0 0 20px rgba(255, 77, 0, 0.4);
+    }
+
+    .splash-title span {
+      color: #FFC93C;
+    }
+
+    .splash-subtitle {
+      font-size: 12px;
+      color: #8B8FA3;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin: 0 0 28px 0;
+    }
+
+    .splash-flame-pulse {
+      width: 44px;
+      height: 44px;
+      border: 3px solid #FF4D00;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: flameSpin 0.8s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes flameSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="manga-splash">
+    <div class="splash-container">
+      <div class="splash-badge">Inked Calisthenics Engine</div>
+      <h1 class="splash-title">ONE <span>MORE</span></h1>
+      <p class="splash-subtitle">Never Miss Twice</p>
+      <div class="splash-flame-pulse"></div>
+    </div>
+  </div>
+
+  <script>
+    // Remove splash screen once Flutter first frame renders
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('manga-splash');
+      if (splash) {
+        splash.style.opacity = '0';
+        setTimeout(function () {
+          splash.remove();
+        }, 400);
+      }
+    });
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

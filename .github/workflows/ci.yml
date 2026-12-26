@@ -1,0 +1,57 @@
+name: Production CI & Gating Pipeline
+
+on:
+  push:
+    branches: [ main, 'feat/**', 'fix/**' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  domain-core:
+    name: Pure Dart Domain Core (32/32 Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Verify Domain Math & State Automaton
+        run: |
+          cd packages/domain
+          dart pub get
+          dart analyze --fatal-infos
+          dart test -p vm
+
+  flutter-app:
+    name: Flutter App, Drift & Riverpod Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+      - name: Install Dependencies
+        run: flutter pub get
+      - name: Static Analysis
+        run: flutter analyze --fatal-infos
+      - name: Run Unit and Widget Tests
+        run: flutter test --coverage
+      - name: Build Web PWA Release Bundle
+        run: flutter build web --release --no-web-resources-cdn
+
+  docker-packaging:
+    name: Multi-Stage Container Image Build
+    runs-on: ubuntu-latest
+    needs: [domain-core, flutter-app]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build Production Container Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          tags: one-more:ci-latest

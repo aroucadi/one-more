@@ -9,19 +9,22 @@ RUN dart test packages/domain/test/domain_test.dart
 FROM ghcr.io/cirruslabs/flutter:3.27.4 AS build
 WORKDIR /app
 
-# Explicit build-time config (prevents silent .dockerignore env stripping)
+# Explicit build-time config
 ARG BACKEND=local
 ARG FIREBASE_API_KEY=""
 ARG FIREBASE_AUTH_DOMAIN=""
 ARG FIREBASE_PROJECT_ID=""
 ARG FIREBASE_APP_ID=""
 
-COPY pubspec.yaml pubspec.lock ./
+COPY pubspec.yaml ./
 COPY packages/ ./packages/
 RUN flutter pub get
 
 COPY . .
+RUN flutter analyze --fatal-infos
+RUN flutter test
 RUN flutter build web --release \
+    --no-web-resources-cdn \
     --dart-define=BACKEND=${BACKEND} \
     --dart-define=FIREBASE_API_KEY=${FIREBASE_API_KEY} \
     --dart-define=FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN} \
